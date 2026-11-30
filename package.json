@@ -124,10 +124,10 @@
     "@tootallnate/once": "^2.0.1",
     "d3-color": "^3.1.1",
     "editorconfig": {
-      "minimatch": "^11.0.1"
+      "minimatch": "^11.0.9"
     },
     "filelist": {
-      "minimatch": "^11.0.1"
+      "minimatch": "^11.0.9"
     },
     "js-beautify": {
       "glob": "^14.0.6"
