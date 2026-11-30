@@ -4,5 +4,29 @@
   "extends": ["github>Rubio-Enterprises/.github"],
   "devcontainer": {
     "managerFilePatterns": ["/(^|/)\\.devcontainer/devcontainer\\.json$/"]
-  }
+  },
+  "packageRules": [
+    {
+      "description": "Hold the majors that wait for the Vue 3 migration (https://github.com/Rubio-Enterprises/aw-webui/issues/29); remove this rule there. vue-router 4+, vue-i18n 9+, pinia 3+, @pinia/testing 1+ and @vue/test-utils 2 need Vue 3. bootstrap-vue 2 is built on bootstrap 4, whose jquery peer stops at 3. luxon 2+ and weekstart 2 are outside vue-datetime's peer ranges. vite 8 is outside @vitejs/plugin-vue2's (vite <=7). FullCalendar 7 has no Vue 2 adapter: @fullcalendar/vue 6 peers @fullcalendar/core ~6.1. Babel 8 and Jest 30 wait too, because @vue/vue2-jest peers @babel/core 7 and jest 29. vue itself is not listed: its major is the security PR #26, which stays open.",
+      "matchUpdateTypes": ["major"],
+      "matchPackageNames": [
+        "vue-router",
+        "vue-i18n",
+        "pinia",
+        "@pinia/testing",
+        "@vue/test-utils",
+        "bootstrap",
+        "jquery",
+        "luxon",
+        "weekstart",
+        "vite",
+        "/^@fullcalendar\\//",
+        "/^@babel\\//",
+        "jest",
+        "@types/jest",
+        "/^jest-environment-/"
+      ],
+      "enabled": false
+    }
+  ]
 }
