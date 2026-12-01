@@ -27,6 +27,12 @@
         "/^jest-environment-/"
       ],
       "enabled": false
+    },
+    {
+      "description": "Hold aw-client below 0.4. 0.4 drops axios for fetch, so the client no longer has the `req` axios instance src/util/awclient.ts configures, and the app's direct `axios` imports lose the copy aw-client used to bring in; its 0.x minor is a breaking migration (#36 failed 15 tests). Upstream ActivityWatch/aw-webui is still on ^0.3.7. Remove this rule in the PR that migrates to aw-client 0.4.",
+      "matchDatasources": ["npm"],
+      "matchPackageNames": ["aw-client"],
+      "allowedVersions": "<0.4.0"
     }
   ]
 }
