@@ -1,5 +1,5 @@
 <template lang="pug">
-b-modal(v-if="event && event.id", :id="'edit-modal-' + event.id", ref="eventEditModal", :title="$t('ui.eventEditor.editTitle')", centered, hide-footer, :no-close-on-backdrop="busy", :no-close-on-esc="busy", :hide-header-close="busy")
+b-modal(v-if="event && event.id", :id="'edit-modal-' + event.id", ref="eventEditModal", :title="$t('ui.eventEditor.editTitle')", centered, no-footer, :no-close-on-backdrop="busy", :no-close-on-esc="busy", :no-header-close="busy")
   div(v-if="!editedEvent")
     | {{ $t('ui.eventEditor.loading') }}
 
@@ -13,13 +13,27 @@ b-modal(v-if="event && event.id", :id="'edit-modal-' + event.id", ref="eventEdit
         td {{ event.id }}
       tr
         th {{ $t('ui.eventEditor.start') }}
-        datetime(type="datetime" v-model="start" :disabled="busy")
+        td
+          input.aw-event-datetime(
+            type="datetime-local"
+            :value="start"
+            :disabled="busy"
+            data-testid="event-editor-start"
+            @change="start = inputValue($event)"
+          )
       tr
         th {{ $t('ui.eventEditor.end') }}
-        datetime(type="datetime" v-model="end" :disabled="busy")
+        td
+          input.aw-event-datetime(
+            type="datetime-local"
+            :value="end"
+            :disabled="busy"
+            data-testid="event-editor-end"
+            @change="end = inputValue($event)"
+          )
       tr
         th {{ $t('ui.eventEditor.duration') }}
-        td {{ editedEvent.duration | friendlyduration }}
+        td {{ friendlyduration(editedEvent.duration) }}
 
     hr
 
@@ -29,22 +43,22 @@ b-modal(v-if="event && event.id", :id="'edit-modal-' + event.id", ref="eventEdit
         th {{ $t('ui.eventEditor.value') }}
       tr(v-for="(v, k) in editedEvent.data" :key="k")
         td
-          b-input(disabled, :value="k", size="sm")
+          b-form-input(disabled, :value="k", size="sm")
         td
-          b-checkbox(v-if="typeof event.data[k] === typeof true", v-model="editedEvent.data[k]", :disabled="busy", style="margin: 0.25em")
-          b-input(v-if="typeof event.data[k] === typeof 'string'", v-model="editedEvent.data[k]", :disabled="busy", size="sm")
-          b-input(v-if="typeof event.data[k] === 'number'", v-model.number="editedEvent.data[k]", :disabled="busy", size="sm", type="number")
+          b-form-checkbox(v-if="typeof event.data[k] === typeof true", v-model="editedEvent.data[k]", :disabled="busy", style="margin: 0.25em")
+          b-form-input(v-if="typeof event.data[k] === typeof 'string'", v-model="editedEvent.data[k]", :disabled="busy", size="sm")
+          b-form-input(v-if="typeof event.data[k] === 'number'", v-model.number="editedEvent.data[k]", :disabled="busy", size="sm", type="number")
 
     hr
 
-    b-alert(v-if="error" show variant="danger")
+    b-alert(v-if="error" :model-value="true" variant="danger")
       | {{ error }}
 
-    div.float-left
+    div.float-start
       b-button.mx-1(@click="delete_", variant="danger", :disabled="busy")
         icon.mx-1(name="trash")
         | {{ $t('common.delete') }}
-    div.float-right
+    div.float-end
       b-button.mx-1(@click="close", :disabled="busy")
         icon.mx-1(name="times")
         | {{ $t('common.cancel') }}
@@ -53,13 +67,18 @@ b-modal(v-if="event && event.id", :id="'edit-modal-' + event.id", ref="eventEdit
         | {{ $t('common.save') }}
 </template>
 
-<style lang="scss"></style>
+<style lang="scss">
+.aw-event-datetime {
+  border: 1px solid #555;
+  padding: 0 4px;
+}
+</style>
 
 <script lang="ts">
 import type { IEvent as AWEvent } from 'aw-client';
-import type { BModal } from 'bootstrap-vue';
 import { defineComponent, type PropType } from 'vue';
 import type { IEvent } from '~/util/interfaces';
+import type { ModalRef } from '~/util/modal';
 
 // This EventEditor can be used to edit events in a specific bucket.
 //
@@ -72,17 +91,17 @@ import type { IEvent } from '~/util/interfaces';
 import _ from 'lodash';
 import moment from 'moment';
 
-import 'vue-awesome/icons/times';
-import 'vue-awesome/icons/save';
-import 'vue-awesome/icons/trash';
-
 type Mutation = 'save' | 'delete';
+
+// The value format of <input type="datetime-local">
+const DATETIME_LOCAL = 'YYYY-MM-DDTHH:mm';
 
 // The error shape of a failed aw-client request
 type RequestError = { message?: string; response?: { data?: { message?: string } } };
 
 export default defineComponent({
   name: 'EventEditor',
+  emits: ['save', 'delete', 'saved', 'deleted', 'close'],
   props: {
     event: { type: Object as PropType<IEvent> },
     bucket_id: { type: String, required: true },
@@ -104,24 +123,30 @@ export default defineComponent({
       if (!this.editedEvent) throw new Error('The event has not loaded yet');
       return this.editedEvent;
     },
+    // The start and end inputs edit local wall-clock time to the minute, as vue-datetime did
     start: {
       get: function (): string {
-        return moment(this.loadedEvent.timestamp).format();
+        return moment(this.loadedEvent.timestamp).format(DATETIME_LOCAL);
       },
       set: function (dt: string) {
-        // Duration needs to be set first since otherwise the computed for end will use the new timestamp
-        this.loadedEvent.duration = moment(this.end).diff(dt, 'seconds');
-        this.loadedEvent.timestamp = new Date(dt);
+        // A cleared input has no time to set
+        if (!dt) return;
+        // Keep the end where it is: the duration is measured from the new start
+        const event = this.loadedEvent;
+        const end = moment(event.timestamp).add(event.duration, 'seconds');
+        event.duration = end.diff(moment(dt), 'seconds');
+        event.timestamp = moment(dt).toDate();
       },
     },
     end: {
       get: function (): string {
         const event = this.loadedEvent;
         const end = moment(event.timestamp).add(event.duration, 'seconds');
-        return end.format();
+        return end.format(DATETIME_LOCAL);
       },
       set: function (dt: string) {
-        this.loadedEvent.duration = moment(dt).diff(this.loadedEvent.timestamp, 'seconds');
+        if (!dt) return;
+        this.loadedEvent.duration = moment(dt).diff(moment(this.loadedEvent.timestamp), 'seconds');
       },
     },
   },
@@ -135,6 +160,9 @@ export default defineComponent({
     await this.getEvent();
   },
   methods: {
+    inputValue(event: Event): string {
+      return (event.target as HTMLInputElement).value;
+    },
     async save() {
       if (!this.editedEvent) return;
       // Capture before any async suspension: another selection can change
@@ -199,7 +227,7 @@ export default defineComponent({
     // Hiding is best-effort: the modal may already be gone if a parent
     // re-rendered or destroyed this component.
     hideModal() {
-      const modal = this.$refs.eventEditModal as BModal | undefined;
+      const modal = this.$refs.eventEditModal as ModalRef | undefined;
       if (modal) modal.hide();
     },
     async getEvent() {

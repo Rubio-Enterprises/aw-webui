@@ -453,7 +453,7 @@ describe('CategoryBuilder navigation guards', () => {
       const categoryStore = useCategoryStore();
       categoryStore.classes_unsaved_changes = unsavedChanges;
       const msgBoxConfirm = jest.fn().mockResolvedValue(msgBoxConfirmResult);
-      return { $t: (key) => key, $bvModal: { msgBoxConfirm } };
+      return { $t: (key) => key, $modal: { msgBoxConfirm } };
     }
 
     test('calls next() immediately when there are no unsaved changes', async () => {
@@ -468,7 +468,7 @@ describe('CategoryBuilder navigation guards', () => {
       const vm = makeVm(true, true);
       const next = jest.fn();
       await component.beforeRouteLeave.call(vm, {}, {}, next);
-      expect(vm.$bvModal.msgBoxConfirm).toHaveBeenCalled();
+      expect(vm.$modal.msgBoxConfirm).toHaveBeenCalled();
       expect(next).toHaveBeenCalledWith();
     });
 
@@ -476,7 +476,7 @@ describe('CategoryBuilder navigation guards', () => {
       const vm = makeVm(true, false);
       const next = jest.fn();
       await component.beforeRouteLeave.call(vm, {}, {}, next);
-      expect(vm.$bvModal.msgBoxConfirm).toHaveBeenCalled();
+      expect(vm.$modal.msgBoxConfirm).toHaveBeenCalled();
       expect(next).toHaveBeenCalledWith(false);
     });
   });

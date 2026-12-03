@@ -127,6 +127,7 @@ export default defineComponent({
   components: {
     EventEditor,
   },
+  emits: ['event-saved'],
   props: {
     buckets: { type: Array as PropType<IBucket[]> },
     events: { type: Array as PropType<IEvent[]> },
@@ -297,7 +298,7 @@ export default defineComponent({
       this.ensureUpdate();
     });
   },
-  beforeDestroy() {
+  beforeUnmount() {
     if (this.viewportFrame != null) cancelAnimationFrame(this.viewportFrame);
     this.itemEvents?.clear();
     this.preparedItems?.clear();
@@ -386,7 +387,7 @@ export default defineComponent({
     },
     openEditor: function () {
       if (!this.editingEvent) return;
-      this.$bvModal.show(`edit-modal-${this.editingEvent.id}`);
+      this.$modal.show(`edit-modal-${this.editingEvent.id}`);
     },
     displayEvent: function (bucketId: string, event: IEvent): IEvent {
       return this.eventOverrides[`${bucketId}\0${event.id}`] || event;
@@ -394,7 +395,7 @@ export default defineComponent({
     onEventSaved: function (event: IEvent, bucketId?: string) {
       const bucket = bucketId || this.editingEventBucket;
       const key = `${bucket}\0${event.id}`;
-      this.$set(this.eventOverrides, key, event);
+      this.eventOverrides[key] = event;
       this.editingEvent = event;
       const timeline = this.timeline;
       if (timeline) {

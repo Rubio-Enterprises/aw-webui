@@ -2,7 +2,7 @@
 div
   div.d-flex.align-items-center.mb-3
     h3.mb-0 {{ $t('stopwatch.title') }}
-    button.btn.btn-link.p-0.ml-2.text-muted(
+    button.btn.btn-link.p-0.ms-2.text-muted(
       id="stopwatch-help"
       type="button"
       :aria-label="$t('stopwatch.aboutTitle')"
@@ -10,32 +10,33 @@ div
       icon(name="question-circle")
     b-popover(
       target="stopwatch-help"
-      triggers="hover focus click blur"
+      hover
+      focus
+      click
       placement="bottom"
       :title="$t('stopwatch.aboutTitle')"
     )
       | {{ $t('stopwatch.aboutBody') }}
 
   b-input-group(size="lg")
-    b-input(
+    b-form-input(
       v-model="label"
       :placeholder="$t('stopwatch.placeholder')"
       :aria-label="$t('stopwatch.placeholder')"
       @keyup.enter="startTimer(label)"
     )
-    b-input-group-append
-      b-button(@click="startTimer(label)", variant="success")
-        icon(name="play")
-        | {{ $t('stopwatch.start') }}
+    b-button(@click="startTimer(label)", variant="success")
+      icon(name="play")
+      | {{ $t('stopwatch.start') }}
 
   hr
 
-  b-alert(v-if="error" show variant="danger")
+  b-alert(v-if="error" :model-value="true" variant="danger")
     | {{ error }}
-    b-button.ml-2(size="sm" :disabled="refreshing" @click="getEvents()") Retry
+    b-button.ms-2(size="sm" :disabled="refreshing" @click="getEvents()") Retry
 
   div(v-if="loading")
-    b-spinner.mr-2(small)
+    b-spinner.me-2(small)
     span.text-muted {{ $t('common.loading') }}
   div(v-else)
     h3.mt-3 {{ $t('stopwatch.running') }}
@@ -83,9 +84,6 @@ import moment from 'moment';
 import { defineComponent } from 'vue';
 
 import StopwatchEntry from '../components/StopwatchEntry.vue';
-import 'vue-awesome/icons/play';
-import 'vue-awesome/icons/trash';
-import 'vue-awesome/icons/question-circle';
 
 // A timer: a running one keeps `running: true` until it is stopped
 interface StopwatchEvent {
@@ -158,9 +156,7 @@ export default defineComponent({
     updateTimer: async function (new_event: StopwatchEvent) {
       const i = this.events.findIndex((e) => e.id === new_event.id);
       if (i !== -1) {
-        // This is needed instead of this.events[i] because insides of arrays
-        // are not reactive in Vue
-        this.$set(this.events, i, new_event);
+        this.events[i] = new_event;
       } else {
         console.error(':(');
       }

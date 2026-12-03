@@ -63,7 +63,7 @@ export default defineComponent({
       observer.observe(this.$el);
     }
   },
-  beforeDestroy() {
+  beforeUnmount() {
     this.resizeObserver?.disconnect();
     this.cancelPromise?.();
   },

@@ -24,13 +24,13 @@ div
   div(v-if="show_options")
     hr
     h4 {{ $t('search.options') }}
-    aw-query-options(:query-options="queryOptions" @input="queryOptions = $event")
+    aw-query-options(:query-options="queryOptions" @update:model-value="queryOptions = $event")
 
   hr
 
   h5 {{ $t('ui.categoryBuilder.commonWords', { category: category.join(' > ') }) }}
   div(v-if="loading")
-    b-spinner.mr-2(small)
+    b-spinner.me-2(small)
     span.text-muted {{ $t('common.loading') }}
   div(v-else-if="loadError" role="alert")
     p.text-danger {{ loadError }}
@@ -54,11 +54,11 @@ div
             div.flex-grow-1
               | {{ word.word }} ({{ Math.round(word.duration) }}s)
             div.flex-grow-0
-              b-button.mr-1(size="sm" @click="createRule(word.word)" variant="success")
+              b-button.me-1(size="sm" @click="createRule(word.word)" variant="success")
                 | {{ $t('ui.categoryBuilder.newRule') }}
-              b-button.mr-1(size="sm" @click="appendRule(word.word)" variant="warning")
+              b-button.me-1(size="sm" @click="appendRule(word.word)" variant="warning")
                 | {{ $t('ui.categoryBuilder.appendRule') }}
-              b-button.mr-1(size="sm" @click="ignoreWord(word.word)")
+              b-button.me-1(size="sm" @click="ignoreWord(word.word)")
                 | {{ $t('ui.categoryBuilder.ignore') }}
               b-button(size="sm" @click="showEvents(word)" variant="outline-dark")
                 span(v-if="showing_events[0] != word") {{ $t('ui.categoryBuilder.showEvents') }}
@@ -67,15 +67,15 @@ div
             table.table.table-sm.table-striped
               tr
                 th {{ $t('ui.categoryBuilder.titleColumn') }}
-                th.text-right {{ $t('ui.categoryBuilder.duration') }}
+                th.text-end {{ $t('ui.categoryBuilder.duration') }}
               tr(v-for="event in showing_events[1]")
                 td {{ event.data.title || event.data.app }}
-                td.text-right {{ Math.round(event.duration) }}s
+                td.text-end {{ Math.round(event.duration) }}s
             hr
       div.d-flex.align-items-center.mt-3(v-if="hasMoreWords")
         small.text-muted
           | {{ $t('ui.categoryBuilder.showingWords', { shown: words_visible.length, total: words_by_duration.length }) }}
-        b-button.ml-auto(
+        b-button.ms-auto(
           size="sm"
           variant="outline-primary"
           @click="visible_count += page_size"
@@ -83,7 +83,7 @@ div
     div.mt-3(v-if="ignored_words.length > 0")
       small.text-muted
         | {{ $t('extraViews.categoryBuilder.ignoredWords', { count: ignored_words.length }) }}
-      b-button.ml-2(size="sm" variant="link" @click="show_ignored = !show_ignored")
+      b-button.ms-2(size="sm" variant="link" @click="show_ignored = !show_ignored")
         span(v-if="!show_ignored") {{ $t('extraViews.categoryBuilder.show') }}
         span(v-else) {{ $t('extraViews.categoryBuilder.hide') }}
       b-button(size="sm" variant="link" @click="resetIgnoredWords()") {{ $t('extraViews.categoryBuilder.reset') }}
@@ -151,7 +151,7 @@ export default defineComponent({
   async beforeRouteLeave(_to, _from, next) {
     const categoryStore = useCategoryStore();
     if (categoryStore.classes_unsaved_changes) {
-      const confirmed = await this.$bvModal.msgBoxConfirm(
+      const confirmed = await this.$modal.msgBoxConfirm(
         this.$t('settings.unsavedCategoriesLeave') as string,
         {
           title: this.$t('settings.unsavedCategoriesLeaveTitle') as string,
@@ -206,9 +206,9 @@ export default defineComponent({
       words: new Map<string, WordEntry>(),
       showing_events: [] as ShownEvents,
 
-      // Not reactive: the ignored-words save queue (see persistIgnoredWords)
-      _pending_ignored: null as string[] | null,
-      _persist_queue: null as Promise<unknown> | null,
+      // The ignored-words save queue (see persistIgnoredWords)
+      pendingIgnored: null as string[] | null,
+      persistQueue: null as Promise<unknown> | null,
 
       show_ignored: false,
 
@@ -269,7 +269,7 @@ export default defineComponent({
     window.addEventListener('beforeunload', this.beforeUnload);
     await this.fetchWords();
   },
-  beforeDestroy() {
+  beforeUnmount() {
     window.removeEventListener('beforeunload', this.beforeUnload);
     // Ignore results from requests that outlive this view.
     this.requestId++;
@@ -399,31 +399,31 @@ export default defineComponent({
     // could otherwise revert a newer word to an older server value.
     async persistIgnoredWords(next: string[]) {
       this.settingsStore.$patch({ category_builder_ignored_words: next });
-      this._pending_ignored = next;
-      this._persist_queue = (this._persist_queue || Promise.resolve())
+      this.pendingIgnored = next;
+      this.persistQueue = (this.persistQueue || Promise.resolve())
         // A failed save was already reported to its own caller; don't poison the queue.
         .catch((e: unknown) => console.warn('Previous ignored-words save failed', e))
         .then(() =>
           this.settingsStore.update({
-            category_builder_ignored_words: this._pending_ignored ?? next,
+            category_builder_ignored_words: this.pendingIgnored ?? next,
           }),
         );
-      const queued = this._persist_queue;
+      const queued = this.persistQueue;
       try {
         await queued;
       } finally {
         // Queue drained: later reads come from the store again.
-        if (this._persist_queue === queued) this._pending_ignored = null;
+        if (this.persistQueue === queued) this.pendingIgnored = null;
       }
     },
     async ignoreWord(word: string) {
       console.log(`Ignoring word: ${word}`);
-      const current = this._pending_ignored || this.ignored_words;
+      const current = this.pendingIgnored || this.ignored_words;
       if (current.includes(word)) return;
       await this.persistIgnoredWords([...current, word]);
     },
     async unignoreWord(word: string) {
-      const current = this._pending_ignored || this.ignored_words;
+      const current = this.pendingIgnored || this.ignored_words;
       await this.persistIgnoredWords(current.filter((w: string) => w !== word));
       // findCommonPhrases skipped the word, so it needs a refetch to reappear.
       await this.fetchWords();
@@ -455,7 +455,7 @@ export default defineComponent({
     appendRule(word: string) {
       console.log(`Opening modal to append rule with word: ${word}`);
       this.append.word = _.escapeRegExp(word);
-      this.$bvModal.show('appendRule');
+      this.$modal.show('appendRule');
     },
     async appendRuleOk() {
       console.log(`Appending rule with word: ${this.append.word}`);
@@ -482,7 +482,7 @@ export default defineComponent({
 
       // Hide the modal manually
       this.$nextTick(() => {
-        this.$bvModal.hide('appendRule');
+        this.$modal.hide('appendRule');
       });
 
       this.appendRuleOk();

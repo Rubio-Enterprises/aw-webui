@@ -1,14 +1,14 @@
 <template lang="pug">
 div(style="font-size: 0.9em")
-  div.px-1.category-row(v-for="cat in category_hierarchy" @click="toggle(cat)" v-if="parents_expanded(cat)", :class="{'clickable': cat.children.length > 0}")
+  div.px-1.category-row(v-for="cat in visible_categories" @click="toggle(cat)", :class="{'clickable': cat.children.length > 0}")
     div.category-label(:style="'padding-left: ' + (1.4 * cat.depth) + 'em'")
 
       // icon
       span(v-if="cat.children.length > 0", style="opacity: 0.8")
         b(v-if="!expanded.has(cat.name_pretty)")
-          icon.mr-1(name="regular/plus-square", scale="0.8")
+          icon.me-1(name="regular/plus-square", scale="0.8")
         b(v-else)
-          icon.mr-1(name="regular/minus-square", scale="0.8")
+          icon.me-1(name="regular/minus-square", scale="0.8")
       span(v-else, style="opacity: 0.6")
         icon(name="circle", scale="0.4", style="margin-left: 1em; margin-right: 1.22em;")
 
@@ -19,10 +19,10 @@ div(style="font-size: 0.9em")
       span(v-if="show_perc")
         | {{Math.round(100 * cat.duration / total_duration, 1)}}%
       span(v-else)
-        | {{cat.duration | friendlyduration}}
+        | {{ friendlyduration(cat.duration) }}
   hr
   // TODO: Make configurable in a cleaner way (figure out a way to configure visualizations generally)
-  b-checkbox(v-model="show_perc" size="sm") {{ $t('ui.categoryTree.showPercent') }}
+  b-form-checkbox(v-model="show_perc" size="sm") {{ $t('ui.categoryTree.showPercent') }}
 </template>
 
 <style lang="scss" scoped>
@@ -57,11 +57,8 @@ div(style="font-size: 0.9em")
 </style>
 
 <script lang="ts">
-import { defineComponent, type PropType } from 'vue';
-import 'vue-awesome/icons/circle';
-import 'vue-awesome/icons/regular/plus-square';
-import 'vue-awesome/icons/regular/minus-square';
 import _ from 'lodash';
+import { defineComponent, type PropType } from 'vue';
 import {
   build_category_hierarchy,
   type Category,
@@ -139,6 +136,10 @@ export default defineComponent({
       // TODO: If a category has children, but also activity attributed directly to the parent that does not belong to a child, then create a "Other" child containing the activity.
       return cats;
     },
+    // The rows to show: those whose parents are all expanded
+    visible_categories: function (): TreeCategory[] {
+      return this.category_hierarchy.filter((cat) => this.parents_expanded(cat));
+    },
   },
   methods: {
     get_category: function (cat_arr: string[]): TreeCategory | undefined {
@@ -151,7 +152,7 @@ export default defineComponent({
       } else {
         this.expanded.add(key);
       }
-      // needed to trigger update, since Set isn't reactive in Vue 2
+      // Replace the Set so the computed rows update
       this.expanded = new Set(this.expanded);
     },
     parents_expanded: function (cat: TreeCategory | undefined): boolean {

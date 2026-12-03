@@ -258,8 +258,8 @@ export const useSettingsStore = defineStore('settings', {
 
       if ((localeFromServer || localeFromLocalStorage) && isAppLocale(this.locale)) {
         setAppLocale(this.locale);
-      } else if (isAppLocale(i18n.locale)) {
-        this.$patch({ locale: i18n.locale as AppLocale });
+      } else if (isAppLocale(i18n.global.locale.value)) {
+        this.$patch({ locale: i18n.global.locale.value as AppLocale });
       }
 
       // Since `requestTimeout` is used to initialize the client, we need to set it again

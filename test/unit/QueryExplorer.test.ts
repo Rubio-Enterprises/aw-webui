@@ -8,7 +8,7 @@ describe('QueryExplorer saveCurrentQuery', () => {
     const msgBoxConfirm = jest.fn().mockResolvedValue(false);
     const persistSavedQueries = jest.fn();
     const vm = {
-      $bvModal: { msgBoxConfirm },
+      $modal: { msgBoxConfirm },
       enddate: '2026-05-21',
       event_type: 'currentwindow',
       persistSavedQueries,

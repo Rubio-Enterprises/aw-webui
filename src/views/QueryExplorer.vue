@@ -14,33 +14,33 @@ div
     | {{saved_query_error}}
 
   form
-    div.form-row.align-items-end
-      div.form-group.col-lg-6
+    div.row.form-row.align-items-end
+      div.mb-3.col-lg-6
         label.mb-1(for="saved-query-select") {{ $t('ui.query.savedQueries') }}
-        select#saved-query-select.form-control(v-model="selected_saved_query_id", @change="loadSelectedQuery()")
+        select#saved-query-select.form-select(v-model="selected_saved_query_id", @change="loadSelectedQuery()")
           option(value="") {{ $t('ui.query.selectSaved') }}
           option(v-for="savedQuery in savedQueries", :key="savedQuery.id", :value="savedQuery.id")
             | {{savedQuery.name}}
-      div.form-group.col-lg-6
+      div.mb-3.col-lg-6
         div.saved-query-actions
-          button.btn.btn-success.mr-2(type="button", @click="saveCurrentQuery()") {{ $t('ui.query.saveCurrent') }}
-          button.btn.btn-secondary.mr-2(type="button", @click="renameSelectedQuery()", :disabled="!selected_saved_query_id") {{ $t('ui.query.rename') }}
+          button.btn.btn-success.me-2(type="button", @click="saveCurrentQuery()") {{ $t('ui.query.saveCurrent') }}
+          button.btn.btn-secondary.me-2(type="button", @click="renameSelectedQuery()", :disabled="!selected_saved_query_id") {{ $t('ui.query.rename') }}
           button.btn.btn-danger(type="button", @click="deleteSelectedQuery()", :disabled="!selected_saved_query_id")
             icon(name="trash")
             |  {{ $t('common.delete') }}
 
-    div.form-row
-      div.form-group.col-md-6
+    div.row.form-row
+      div.mb-3.col-md-6
         | {{ $t('query.start') }}
         input.form-control(type="date", :max="today", v-model="startdate")
-      div.form-group.col-md-6
+      div.mb-3.col-md-6
         | {{ $t('query.end') }}
         input.form-control(type="date", :max="tomorrow", v-model="enddate")
 
-    div.form-group
+    div.mb-3
       textarea.form-control(v-model="query_code", @keypress.ctrl.enter="query()" style="font-family: monospace", rows=10)
-    div.form-inline
-      div.form-group
+    div.d-flex.flex-wrap.align-items-center
+      div
         button.btn.btn-success(type="button", @click="query()") {{ $t('ui.query.run') }}
       span(style="padding-left: 1em;")
       | {{eventcount_str}}
@@ -79,6 +79,11 @@ div
 </template>
 
 <style scoped lang="scss">
+// Bootstrap 4's .form-row: columns with 10px gutters
+.form-row {
+  --bs-gutter-x: 10px;
+}
+
 .saved-query-actions {
   align-items: center;
   display: flex;
@@ -87,10 +92,9 @@ div
 </style>
 
 <script lang="ts">
-import { defineComponent } from 'vue';
-import 'vue-awesome/icons/trash';
 import _ from 'lodash';
 import moment from 'moment';
+import { defineComponent } from 'vue';
 import { querystr_to_array } from '~/queries';
 import { useCategoryStore } from '~/stores/categories';
 import { useSettingsStore } from '~/stores/settings';
@@ -192,10 +196,12 @@ RETURN = sort_by_duration(merged_events);
       const current = this.selectedSavedQuery;
 
       if (current) {
-        const confirmed = await this.$bvModal.msgBoxConfirm(
-          `Update saved query "${current.name}"?`,
-          { title: 'Update Query', okTitle: 'Update', cancelTitle: 'Cancel', centered: true },
-        );
+        const confirmed = await this.$modal.msgBoxConfirm(`Update saved query "${current.name}"?`, {
+          title: 'Update Query',
+          okTitle: 'Update',
+          cancelTitle: 'Cancel',
+          centered: true,
+        });
         if (!confirmed) {
           return;
         }
@@ -288,7 +294,7 @@ RETURN = sort_by_duration(merged_events);
         return;
       }
 
-      const confirmed = await this.$bvModal.msgBoxConfirm(
+      const confirmed = await this.$modal.msgBoxConfirm(
         `Delete saved query "${this.selectedSavedQuery.name}"? This cannot be undone.`,
         {
           title: 'Delete Query',

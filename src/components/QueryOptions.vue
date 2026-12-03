@@ -30,10 +30,16 @@ interface QueryOptionsData {
 export default defineComponent({
   name: 'QueryOptions',
   props: {
+    // v-model: the options as edited here
+    modelValue: {
+      type: Object as PropType<Partial<QueryOptionsData>>,
+    },
+    // Initial options, for parents that don't bind v-model
     queryOptions: {
       type: Object as PropType<Partial<QueryOptionsData>>,
     },
   },
+  emits: ['update:modelValue'],
   data() {
     return {
       bucketsStore: useBucketsStore(),
@@ -56,7 +62,7 @@ export default defineComponent({
   watch: {
     queryOptionsData: {
       handler(value) {
-        this.$emit('input', value);
+        this.$emit('update:modelValue', value);
       },
       deep: true,
     },
@@ -70,7 +76,7 @@ export default defineComponent({
       hostname: this.hostnameChoices[0] ?? '',
       ...this.queryOptions,
     };
-    this.$emit('input', this.queryOptionsData);
+    this.$emit('update:modelValue', this.queryOptionsData);
   },
 });
 </script>

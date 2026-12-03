@@ -34,7 +34,7 @@ describe('Settings route leave confirmation', () => {
             render: (h) => h('div'),
             beforeRouteLeave: Settings.beforeRouteLeave,
             created() {
-              this.$bvModal = { msgBoxConfirm };
+              this.$modal = { msgBoxConfirm };
               this.$t = (key) => key;
             },
           },

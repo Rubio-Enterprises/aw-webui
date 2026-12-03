@@ -1,6 +1,5 @@
 import moment from 'moment';
-import Vue from 'vue';
-import VueI18n from 'vue-i18n';
+import { createI18n } from 'vue-i18n';
 import 'moment/locale/ar';
 import 'moment/locale/bn';
 import 'moment/locale/de';
@@ -33,8 +32,6 @@ import sw from './locales/sw';
 import uk from './locales/uk';
 import ur from './locales/ur';
 import zhCN from './locales/zh-CN';
-
-Vue.use(VueI18n);
 
 export type AppLocale =
   | 'ar'
@@ -179,7 +176,11 @@ const MOMENT_LOCALE: Record<AppLocale, string> = {
 
 const initialLocale = getInitialLocale();
 
-export const i18n = new VueI18n({
+// Composition mode: vue-i18n 11 deprecates the legacy (VueI18n class) API. globalInjection keeps
+// `$t` in templates; code outside components reads `i18n.global.t` and `i18n.global.locale.value`.
+export const i18n = createI18n({
+  legacy: false,
+  globalInjection: true,
   locale: initialLocale,
   fallbackLocale: 'en',
   messages: {
@@ -200,7 +201,8 @@ export const i18n = new VueI18n({
     ur,
     'zh-CN': zhCN,
   },
-  silentTranslationWarn: process.env.NODE_ENV === 'production',
+  missingWarn: process.env.NODE_ENV !== 'production',
+  fallbackWarn: process.env.NODE_ENV !== 'production',
 });
 
 // moment's `ur` locale already formats with Western digits, so it needs no override.
@@ -244,7 +246,7 @@ applyDocumentLocale(initialLocale);
 
 export function setAppLocale(locale: string): void {
   const next = isAppLocale(locale) ? locale : 'en';
-  i18n.locale = next;
+  i18n.global.locale.value = next;
   moment.locale(MOMENT_LOCALE[next]);
   applyDocumentLocale(next);
   try {

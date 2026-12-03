@@ -1,18 +1,12 @@
 import 'core-js/stable';
 import 'regenerator-runtime/runtime';
 
-// Load the Bootstrap CSS
-import BootstrapVue from 'bootstrap-vue';
-import Vue from 'vue';
-import 'bootstrap/dist/css/bootstrap.css';
-import 'bootstrap-vue/dist/bootstrap-vue.css';
+import { createApp, defineAsyncComponent } from 'vue';
 
-Vue.use(BootstrapVue);
-
-import { Datetime } from 'vue-datetime';
-import 'vue-datetime/dist/vue-datetime.css';
-
-Vue.component('datetime', Datetime);
+// Load Bootstrap, styled like Bootstrap 4
+import './style/bootstrap.scss';
+import 'bootstrap-vue-next/dist/bootstrap-vue-next.css';
+import { registerBootstrap } from './bootstrap';
 
 // Load the Varela Round font
 import 'typeface-varela-round';
@@ -20,87 +14,158 @@ import 'typeface-varela-round';
 // Load the main style
 import './style/style.scss';
 
-// Loads all the filters
-import './util/filters';
+import Icon from './components/Icon.vue';
 
 // Internationalization
 import { i18n } from './i18n';
-
-// Sets up the routing and the base app (using vue-router)
-import router from './route';
-
-// Sets up the pinia store
-import pinia from './stores';
-
-// Register Font Awesome icon component
-Vue.component('icon', () => import('vue-awesome/components/Icon.vue'));
-
-// General components
-Vue.component('error-boundary', () => import('./components/ErrorBoundary.vue'));
-Vue.component('input-timeinterval', () => import('./components/InputTimeInterval.vue'));
-Vue.component('aw-header', () => import('./components/Header.vue'));
-Vue.component('aw-footer', () => import('./components/Footer.vue'));
-Vue.component('aw-devonly', () => import('./components/DevOnly.vue'));
-Vue.component('aw-selectable-vis', () => import('./components/SelectableVisualization.vue'));
-Vue.component('aw-selectable-eventview', () => import('./components/SelectableEventView.vue'));
-Vue.component('new-release-notification', () => import('./components/NewReleaseNotification.vue'));
-Vue.component('user-satisfaction-poll', () => import('./components/UserSatisfactionPoll.vue'));
-Vue.component('aw-query-options', () => import('./components/QueryOptions.vue'));
-Vue.component('aw-select-categories', () => import('./components/SelectCategories.vue'));
-Vue.component(
-  'aw-select-categories-or-pattern',
-  () => import('./components/SelectCategoriesOrPattern.vue'),
-);
-
-// Visualization components
-Vue.component('aw-summary', () => import('./visualizations/Summary.vue'));
-Vue.component('aw-periodusage', () => import('./visualizations/PeriodUsage.vue'));
-Vue.component('aw-eventlist', () => import('./visualizations/EventList.vue'));
-Vue.component('aw-sunburst-categories', () => import('./visualizations/SunburstCategories.vue'));
-Vue.component('aw-top-bucket-data', () => import('./visualizations/TopBucketData.vue'));
-Vue.component('aw-sunburst-clock', () => import('./visualizations/SunburstClock.vue'));
-Vue.component('aw-timeline-inspect', () => import('./visualizations/TimelineInspect.vue'));
-Vue.component('aw-timeline', () => import('./visualizations/TimelineSimple.vue'));
-Vue.component('vis-timeline', () => import('./visualizations/VisTimeline.vue'));
-Vue.component('aw-categorytree', () => import('./visualizations/CategoryTree.vue'));
-Vue.component('aw-timeline-barchart', () => import('./visualizations/TimelineBarChart.vue'));
-Vue.component('aw-calendar', () => import('./visualizations/Calendar.vue'));
-Vue.component('aw-custom-vis', () => import('./visualizations/CustomVisualization.vue'));
-Vue.component('aw-score', () => import('./visualizations/Score.vue'));
-
 // A mixin to make async method errors propagate
 import asyncErrorCapturedMixin from './mixins/asyncErrorCaptured';
-
-Vue.mixin(asyncErrorCapturedMixin);
-
-// Set the PRODUCTION constant
-// FIXME: Thould follow Vue convention and start with a $.
-Vue.prototype.PRODUCTION = PRODUCTION;
-Vue.prototype.COMMIT_HASH = COMMIT_HASH;
-
-// Set the $isAndroid constant
-Vue.prototype.$isAndroid = process.env.VUE_APP_ON_ANDROID;
-
+// Sets up the routing (using vue-router)
+import router from './route';
+// Sets up the pinia store
+import pinia from './stores';
 // Create an instance of AWClient as this.$aw
 // NOTE: needs to be created before the Vue app is created,
 //       since stores rely on it having been run.
 import { configureClient, createClient, getClient } from './util/awclient';
+// Template helpers (Vue 2's filters)
+import * as filters from './util/filters';
 
 createClient();
 
 // Setup Vue app
 import App from './App.vue';
 
-new Vue({
-  el: '#app',
-  router: router,
-  i18n,
-  render: (h) => h(App),
-  pinia,
-});
+const app = createApp(App);
 
-// Set the $aw global
-Vue.prototype.$aw = getClient();
+app.use(pinia);
+app.use(router);
+app.use(i18n);
+registerBootstrap(app);
+
+// Font Awesome icons, drawn the way vue-awesome drew them
+app.component('icon', Icon);
+
+const lazy = (loader: Parameters<typeof defineAsyncComponent>[0]) => defineAsyncComponent(loader);
+
+// General components
+app.component(
+  'error-boundary',
+  lazy(() => import('./components/ErrorBoundary.vue')),
+);
+app.component(
+  'input-timeinterval',
+  lazy(() => import('./components/InputTimeInterval.vue')),
+);
+app.component(
+  'aw-header',
+  lazy(() => import('./components/Header.vue')),
+);
+app.component(
+  'aw-footer',
+  lazy(() => import('./components/Footer.vue')),
+);
+app.component(
+  'aw-devonly',
+  lazy(() => import('./components/DevOnly.vue')),
+);
+app.component(
+  'aw-selectable-vis',
+  lazy(() => import('./components/SelectableVisualization.vue')),
+);
+app.component(
+  'aw-selectable-eventview',
+  lazy(() => import('./components/SelectableEventView.vue')),
+);
+app.component(
+  'new-release-notification',
+  lazy(() => import('./components/NewReleaseNotification.vue')),
+);
+app.component(
+  'user-satisfaction-poll',
+  lazy(() => import('./components/UserSatisfactionPoll.vue')),
+);
+app.component(
+  'aw-query-options',
+  lazy(() => import('./components/QueryOptions.vue')),
+);
+app.component(
+  'aw-select-categories',
+  lazy(() => import('./components/SelectCategories.vue')),
+);
+app.component(
+  'aw-select-categories-or-pattern',
+  lazy(() => import('./components/SelectCategoriesOrPattern.vue')),
+);
+
+// Visualization components
+app.component(
+  'aw-summary',
+  lazy(() => import('./visualizations/Summary.vue')),
+);
+app.component(
+  'aw-periodusage',
+  lazy(() => import('./visualizations/PeriodUsage.vue')),
+);
+app.component(
+  'aw-eventlist',
+  lazy(() => import('./visualizations/EventList.vue')),
+);
+app.component(
+  'aw-sunburst-categories',
+  lazy(() => import('./visualizations/SunburstCategories.vue')),
+);
+app.component(
+  'aw-top-bucket-data',
+  lazy(() => import('./visualizations/TopBucketData.vue')),
+);
+app.component(
+  'aw-sunburst-clock',
+  lazy(() => import('./visualizations/SunburstClock.vue')),
+);
+app.component(
+  'aw-timeline-inspect',
+  lazy(() => import('./visualizations/TimelineInspect.vue')),
+);
+app.component(
+  'aw-timeline',
+  lazy(() => import('./visualizations/TimelineSimple.vue')),
+);
+app.component(
+  'vis-timeline',
+  lazy(() => import('./visualizations/VisTimeline.vue')),
+);
+app.component(
+  'aw-categorytree',
+  lazy(() => import('./visualizations/CategoryTree.vue')),
+);
+app.component(
+  'aw-timeline-barchart',
+  lazy(() => import('./visualizations/TimelineBarChart.vue')),
+);
+app.component(
+  'aw-calendar',
+  lazy(() => import('./visualizations/Calendar.vue')),
+);
+app.component(
+  'aw-custom-vis',
+  lazy(() => import('./visualizations/CustomVisualization.vue')),
+);
+app.component(
+  'aw-score',
+  lazy(() => import('./visualizations/Score.vue')),
+);
+
+app.mixin(asyncErrorCapturedMixin);
+
+// FIXME: Should follow Vue convention and start with a $.
+app.config.globalProperties.PRODUCTION = PRODUCTION;
+app.config.globalProperties.COMMIT_HASH = COMMIT_HASH;
+app.config.globalProperties.$isAndroid = process.env.VUE_APP_ON_ANDROID;
+app.config.globalProperties.$aw = getClient();
+Object.assign(app.config.globalProperties, filters);
+
+app.mount('#app');
 
 // Must be run after vue init since it relies on the settings store
 configureClient();

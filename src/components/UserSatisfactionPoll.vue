@@ -1,6 +1,6 @@
 <template lang="pug">
   div
-    b-alert(v-if="isPollVisible", variant="info", show)
+    b-alert(v-if="isPollVisible", variant="info", :model-value="true")
       button(type="button", class="close", @click="isPollVisible=false") &times;
       form
         p
@@ -16,7 +16,7 @@
           | {{ $t('ui.userPoll.dontShowAgain') }}
         input(type="submit" :value="$t('ui.userPoll.submit')" @click="submit")
 
-    b-alert(v-if="isPosFollowUpVisible", variant="info" show)
+    b-alert(v-if="isPosFollowUpVisible", variant="info" :model-value="true")
       button(type="button", class="close", @click="isPosFollowUpVisible=false") &times;
       p
         | {{ $t('ui.userPoll.positiveIntro') }}
@@ -38,7 +38,7 @@
         li
           | {{ $t('ui.userPoll.newsletter') }} #[a(href="http://eepurl.com/cTU6QX") newsletter]
 
-    b-alert(v-if="isNegFollowUpVisible", variant="info" show)
+    b-alert(v-if="isNegFollowUpVisible", variant="info" :model-value="true")
       button(type="button", class="close", @click="isNegFollowUpVisible=false") &times;
       | {{ $t('ui.userPoll.negativeIntro') }}
       ul

@@ -9,14 +9,14 @@ div.mx-3
         option(value="timeGridDay") {{ $t('ui.calendar.day') }}
         option(value="timeGridWeek") {{ $t('ui.calendar.week') }}
     b-form-group
-      b-checkbox(v-model="fitToActive")
+      b-form-checkbox(v-model="fitToActive")
         | {{ $t('ui.calendar.fitActive') }}
   FullCalendar(ref="fullCalendar", :options="calendarOptions")
 </template>
 
 <script lang="ts">
 import timeGridPlugin from '@fullcalendar/timegrid';
-import FullCalendar from '@fullcalendar/vue';
+import FullCalendar from '@fullcalendar/vue3';
 import _ from 'lodash';
 import moment from 'moment';
 import { defineComponent, type PropType } from 'vue';
