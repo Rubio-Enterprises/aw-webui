@@ -275,7 +275,7 @@ export default defineComponent({
       ) {
         return;
       }
-      const el = this.$el.querySelector<HTMLElement>('#visualization');
+      const el = (this.$el as HTMLElement).querySelector<HTMLElement>('#visualization');
       if (!el) return;
       el.addEventListener('wheel', this.onHorizontalWheel, {
         capture: true,
@@ -303,7 +303,7 @@ export default defineComponent({
     this.itemEvents?.clear();
     this.preparedItems?.clear();
     this.renderedViewport = null;
-    const el = this.$el.querySelector<HTMLElement>('#visualization');
+    const el = (this.$el as HTMLElement).querySelector<HTMLElement>('#visualization');
     if (el) {
       el.removeEventListener('wheel', this.onHorizontalWheel, { capture: true });
     }

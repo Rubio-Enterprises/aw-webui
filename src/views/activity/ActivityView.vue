@@ -121,7 +121,7 @@ export default defineComponent({
   },
   computed: {
     views: function () {
-      return useViewsStore().viewsForHost(this.$route.params.host || '');
+      return useViewsStore().viewsForHost(String(this.$route.params.host || ''));
     },
     view: function (): View | undefined {
       if (this.view_id === 'default') {

@@ -18,7 +18,8 @@ import { useSettingsStore } from '~/stores/settings';
 import { getColorFromCategory } from '~/util/color';
 import { fitLabel, measureText, sunburstLabelFontPx } from '~/util/sunburstLabels';
 import { isDarkThemeApplied } from '~/util/theme';
-import Sunburst, { type SunburstLabelNode } from './Sunburst.vue';
+import Sunburst from './Sunburst.vue';
+import type { SunburstDatum, SunburstLabelNode } from './sunburstChart';
 
 const example_data = {
   name: 'flare',
@@ -47,8 +48,8 @@ const example_data = {
 const SEP = '>';
 
 // The parts of the sunburst component instance that labelFor reads
-interface SunburstChart {
-  scaleY?: (y: number) => number;
+interface SunburstRef {
+  scaleY(y: number): number | undefined;
   maxLabelText: number;
   $el: Element;
 }
@@ -70,16 +71,17 @@ export default defineComponent({
     // plus the library's maxLabelText overflow (minus its 5px text offset).
     labelFor: function (node: SunburstLabelNode): string | null {
       const name = node.data.name;
-      const chart = this.$refs.sunburst as SunburstChart | undefined;
-      if (!chart?.scaleY) return name;
-      const { scaleY, maxLabelText } = chart;
-      const overflow = node.children ? 0 : maxLabelText;
-      const maxWidth = scaleY(node.y1) - scaleY(node.y0) + overflow - 6;
+      const chart = this.$refs.sunburst as SunburstRef | undefined;
+      const inner = chart?.scaleY(node.y0);
+      const outer = chart?.scaleY(node.y1);
+      if (!chart || inner === undefined || outer === undefined) return name;
+      const overflow = node.children ? 0 : chart.maxLabelText;
+      const maxWidth = outer - inner + overflow - 6;
       const fontPx = sunburstLabelFontPx(node.context.relativeDepth);
       const fontFamily = getComputedStyle(chart.$el).fontFamily;
       return fitLabel(name, maxWidth, (s) => measureText(s, fontPx, fontFamily));
     },
-    categoryForColor: (d: { name: string; parent?: string[] }) => {
+    categoryForColor: (d: SunburstDatum) => {
       const category = d.parent ? d.parent.concat([d.name]) : [d.name];
       return category.join(SEP);
     },

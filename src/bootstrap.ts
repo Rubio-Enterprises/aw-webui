@@ -92,7 +92,8 @@ export const components: Record<string, Component> = {
   BProgress,
   BRow,
   BSpinner,
-  BTable,
+  // BTable is generic over its item type, which Component cannot express
+  BTable: BTable as Component,
   BTooltip,
 };
 
