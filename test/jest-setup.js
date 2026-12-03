@@ -21,6 +21,9 @@ const $t = (key, params) => {
   );
 };
 
+// For tests that call component methods with a hand-built `this` (test/helpers/vue.ts)
+globalThis.__awTestT = $t;
+
 // Tests set their own mocks per mount; these come with every mount.
 beforeEach(() => {
   config.global.mocks = { $t };

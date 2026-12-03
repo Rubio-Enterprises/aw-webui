@@ -6,6 +6,7 @@
 const esmPackages = [
   'bootstrap-vue-next',
   '@vueuse',
+  'ohash',
   'color',
   'color-convert',
   'color-name',
