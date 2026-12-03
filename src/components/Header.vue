@@ -134,8 +134,13 @@ div(:class="{'fixed-top-padding': fixedTopMenu}")
         span.ms-2.align-middle(style="font-size: 1em; color: #000;") {{ $t('app.name') }}
         b-badge.ms-2.align-middle(v-if="researchEdition" variant="info" data-testid="research-edition-badge") {{ $t('app.researchEdition') }}
 
-    // Opens the drawer
-    b-navbar-toggle(target="nav-drawer" data-testid="nav-drawer-toggle")
+    // Opens the drawer. BNavbarToggle sets no ARIA state of its own.
+    b-navbar-toggle(
+      target="nav-drawer"
+      aria-controls="nav-drawer"
+      :aria-expanded="drawerOpen ? 'true' : 'false'"
+      data-testid="nav-drawer-toggle"
+    )
 
     // Desktop: inline navigation. Never toggled open below lg; phones use the drawer.
     b-collapse#nav-collapse(is-nav)
@@ -222,6 +227,10 @@ export default defineComponent({
     drawerOpen(isOpen: boolean) {
       // Lets Android Back dismiss the drawer before leaving the page.
       this.nativeBridge?.reportMenu(isOpen);
+    },
+    // BOffcanvas, unlike BootstrapVue's b-sidebar, stays open across navigation
+    '$route.fullPath'() {
+      this.drawerOpen = false;
     },
   },
   created() {

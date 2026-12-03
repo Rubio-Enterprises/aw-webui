@@ -1,18 +1,26 @@
-import { createLocalVue, mount, shallowMount, type Wrapper } from '@vue/test-utils';
-import BootstrapVue from 'bootstrap-vue';
-import type Vue from 'vue';
-import VueRouter from 'vue-router';
+import { mount, shallowMount, type VueWrapper } from '@vue/test-utils';
+import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 const flushPromises = () => new Promise((resolve) => setTimeout(resolve));
 
 // Compile-time constants the build defines; tests set them per case.
 const buildFlags = globalThis as typeof globalThis & { AW_RESEARCH_EDITION?: boolean };
 
-const isDrawerOpen = (wrapper: Wrapper<Vue>) =>
+const isDrawerOpen = (wrapper: VueWrapper<ComponentPublicInstance>) =>
   (wrapper.vm as unknown as { drawerOpen: boolean }).drawerOpen;
 
 import { createPinia, setActivePinia } from 'pinia';
+import { type ComponentPublicInstance, h } from 'vue';
 import Header from '~/components/Header.vue';
+import { bootstrap } from '../helpers/vue';
+
+// A router for mounts whose test does not navigate: router-links need one to render
+function staticRouter(): Router {
+  return createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/:pathMatch(.*)*', component: { render: () => h('div') } }],
+  });
+}
 
 const mockEnsureLoaded = jest.fn().mockResolvedValue(undefined);
 const passthroughStub = { template: '<div><slot /></div>' };
@@ -42,22 +50,24 @@ describe('Header research edition badge', () => {
     }
 
     return shallowMount(Header, {
-      mocks: {
-        $isAndroid: false,
-        $t: (key) => key,
-      },
-      stubs: {
-        'b-navbar': passthroughStub,
-        'b-navbar-nav': passthroughStub,
-        'b-navbar-brand': passthroughStub,
-        'b-navbar-toggle': passthroughStub,
-        'b-collapse': passthroughStub,
-        'b-nav-item': passthroughStub,
-        'b-nav-item-dropdown': passthroughStub,
-        'b-dropdown-item': passthroughStub,
-        'b-badge': passthroughStub,
-        'b-sidebar': true,
-        icon: passthroughStub,
+      global: {
+        mocks: {
+          $isAndroid: false,
+          $t: (key) => key,
+        },
+        stubs: {
+          'b-navbar': passthroughStub,
+          'b-navbar-nav': passthroughStub,
+          'b-navbar-brand': passthroughStub,
+          'b-navbar-toggle': passthroughStub,
+          'b-collapse': passthroughStub,
+          'b-nav-item': passthroughStub,
+          'b-nav-item-dropdown': passthroughStub,
+          'b-dropdown-item': passthroughStub,
+          'b-badge': passthroughStub,
+          'b-offcanvas': true,
+          icon: passthroughStub,
+        },
       },
     });
   }
@@ -107,21 +117,18 @@ describe('Header phone navigation drawer', () => {
     delete window.matchMedia;
   });
 
-  function mountFullHeader(router?: VueRouter) {
-    const localVue = createLocalVue();
-    localVue.use(BootstrapVue);
-    if (router) {
-      localVue.use(VueRouter);
-    }
+  function mountFullHeader(router: Router = staticRouter()) {
     return mount(Header, {
-      localVue,
-      router,
       attachTo: document.body,
-      mocks: {
-        $isAndroid: false,
-        $t: (key) => key,
+      global: {
+        plugins: [bootstrap, router],
+        mocks: {
+          $isAndroid: false,
+          $t: (key) => key,
+        },
+        // The drawer renders in place, where the wrapper can find it
+        stubs: { icon: true, teleport: true },
       },
-      stubs: { icon: true },
     });
   }
 
@@ -134,31 +141,33 @@ describe('Header phone navigation drawer', () => {
     expect(toggle.attributes('aria-expanded')).toBe('false');
     expect(isDrawerOpen(wrapper)).toBe(false);
 
-    // v-b-toggle attaches its click listener in requestAnimationFrame
-    await new Promise((resolve) => setTimeout(resolve, 50));
     await toggle.trigger('click');
+    // BOffcanvas shows itself after an animation frame
+    await new Promise((resolve) => setTimeout(resolve, 50));
     await flushPromises();
 
     expect(isDrawerOpen(wrapper)).toBe(true);
     expect(toggle.attributes('aria-expanded')).toBe('true');
     expect(wrapper.find('#nav-drawer').attributes('aria-modal')).toBe('true');
-    wrapper.destroy();
+    wrapper.unmount();
   });
 
   test('the drawer lists the same entries as the desktop navbar', () => {
     const wrapper = shallowMount(Header, {
-      mocks: { $isAndroid: false, $t: (key) => key },
-      stubs: {
-        'b-navbar': passthroughStub,
-        'b-navbar-nav': passthroughStub,
-        'b-collapse': passthroughStub,
-        'b-sidebar': passthroughStub,
-        'b-nav-item': passthroughStub,
-        'b-nav-item-dropdown': passthroughStub,
-        'b-dropdown-item': passthroughStub,
-        'b-navbar-brand': true,
-        'b-navbar-toggle': true,
-        icon: true,
+      global: {
+        mocks: { $isAndroid: false, $t: (key) => key },
+        stubs: {
+          'b-navbar': passthroughStub,
+          'b-navbar-nav': passthroughStub,
+          'b-collapse': passthroughStub,
+          'b-offcanvas': passthroughStub,
+          'b-nav-item': passthroughStub,
+          'b-nav-item-dropdown': passthroughStub,
+          'b-dropdown-item': passthroughStub,
+          'b-navbar-brand': true,
+          'b-navbar-toggle': true,
+          icon: true,
+        },
       },
     });
     const desktopText = wrapper.find('#nav-collapse').text();
@@ -176,12 +185,14 @@ describe('Header phone navigation drawer', () => {
   });
 
   test('navigating to another page closes the drawer', async () => {
-    const router = new VueRouter({
+    const router = createRouter({
+      history: createMemoryHistory(),
       routes: [
-        { path: '/', component: { render: (h) => h('div') } },
-        { path: '/stopwatch', component: { render: (h) => h('div') } },
+        { path: '/', component: { render: () => h('div') } },
+        { path: '/stopwatch', component: { render: () => h('div') } },
       ],
     });
+    await router.push('/');
     const wrapper = mountFullHeader(router);
     await flushPromises();
     await wrapper.setData({ drawerOpen: true });
@@ -190,9 +201,9 @@ describe('Header phone navigation drawer', () => {
     await router.push('/stopwatch');
     await flushPromises();
 
-    expect(wrapper.vm.$route.path).toBe('/stopwatch');
+    expect(router.currentRoute.value.path).toBe('/stopwatch');
     expect(isDrawerOpen(wrapper)).toBe(false);
-    wrapper.destroy();
+    wrapper.unmount();
   });
 
   test('Escape closes the drawer', async () => {
@@ -201,21 +212,23 @@ describe('Header phone navigation drawer', () => {
     await wrapper.setData({ drawerOpen: true });
     await flushPromises();
 
-    await wrapper.find('#nav-drawer').trigger('keydown', { keyCode: 27 });
+    await wrapper.find('#nav-drawer').trigger('keydown', { key: 'Escape' });
     await flushPromises();
 
     expect(isDrawerOpen(wrapper)).toBe(false);
-    wrapper.destroy();
+    wrapper.unmount();
   });
 
   test('falls back to the legacy MediaQueryList listener API', async () => {
     const legacyListeners = [];
     const removeListener = jest.fn();
-    window.matchMedia = jest.fn().mockReturnValue({
-      matches: false,
-      addListener: (fn) => legacyListeners.push(fn),
-      removeListener,
-    });
+    // Header's query gets only the legacy API; BOffcanvas's own breakpoint queries
+    // (through VueUse) keep the modern one.
+    window.matchMedia = jest.fn((query: string) =>
+      query === '(min-width: 992px)'
+        ? { matches: false, addListener: (fn) => legacyListeners.push(fn), removeListener }
+        : { matches: false, addEventListener: jest.fn(), removeEventListener: jest.fn() },
+    ) as unknown as typeof window.matchMedia;
     const wrapper = mountFullHeader();
     await flushPromises();
     await wrapper.setData({ drawerOpen: true });
@@ -224,7 +237,7 @@ describe('Header phone navigation drawer', () => {
     await flushPromises();
 
     expect(isDrawerOpen(wrapper)).toBe(false);
-    wrapper.destroy();
+    wrapper.unmount();
     expect(removeListener).toHaveBeenCalledWith(legacyListeners[0]);
   });
 
@@ -237,7 +250,7 @@ describe('Header phone navigation drawer', () => {
     await flushPromises();
 
     expect(isDrawerOpen(wrapper)).toBe(false);
-    wrapper.destroy();
+    wrapper.unmount();
   });
 });
 
@@ -288,13 +301,13 @@ describe('Header native Android actions', () => {
   });
 
   function mountWithDrawer() {
-    const localVue = createLocalVue();
-    localVue.use(BootstrapVue);
     return mount(Header, {
-      localVue,
       attachTo: document.body,
-      mocks: { $isAndroid: false, $t: (key) => key },
-      stubs: { icon: true },
+      global: {
+        plugins: [bootstrap, staticRouter()],
+        mocks: { $isAndroid: false, $t: (key) => key },
+        stubs: { icon: true, teleport: true },
+      },
     });
   }
 
@@ -304,7 +317,7 @@ describe('Header native Android actions', () => {
     await flushPromises();
 
     expect(wrapper.findAll('[data-testid*="native-"]')).toHaveLength(0);
-    wrapper.destroy();
+    wrapper.unmount();
   });
 
   test('a bridge that reports no capabilities shows no native actions', async () => {
@@ -315,7 +328,7 @@ describe('Header native Android actions', () => {
 
     expect(bridge.sent[0]).toEqual({ type: 'hello' });
     expect(wrapper.findAll('[data-testid*="native-"]')).toHaveLength(0);
-    wrapper.destroy();
+    wrapper.unmount();
   });
 
   test('shows only the reported, known actions and runs them on tap', async () => {
@@ -337,24 +350,26 @@ describe('Header native Android actions', () => {
 
     expect(bridge.sent).toContainEqual({ type: 'action', action: 'sync-settings' });
     expect(isDrawerOpen(wrapper)).toBe(false);
-    wrapper.destroy();
+    wrapper.unmount();
   });
 
   test('native actions render in the phone drawer as well as the desktop navbar', () => {
     installBridge({ actions: ['sync-settings', 'auth-settings', 'open-in-browser'] });
     const wrapper = shallowMount(Header, {
-      mocks: { $isAndroid: false, $t: (key) => key },
-      stubs: {
-        'b-navbar': passthroughStub,
-        'b-navbar-nav': passthroughStub,
-        'b-collapse': passthroughStub,
-        'b-sidebar': passthroughStub,
-        'b-nav-item': passthroughStub,
-        'b-nav-item-dropdown': passthroughStub,
-        'b-dropdown-item': passthroughStub,
-        'b-navbar-brand': true,
-        'b-navbar-toggle': true,
-        icon: true,
+      global: {
+        mocks: { $isAndroid: false, $t: (key) => key },
+        stubs: {
+          'b-navbar': passthroughStub,
+          'b-navbar-nav': passthroughStub,
+          'b-collapse': passthroughStub,
+          'b-offcanvas': passthroughStub,
+          'b-nav-item': passthroughStub,
+          'b-nav-item-dropdown': passthroughStub,
+          'b-dropdown-item': passthroughStub,
+          'b-navbar-brand': true,
+          'b-navbar-toggle': true,
+          icon: true,
+        },
       },
     });
     for (const selector of ['#nav-collapse', '#nav-drawer']) {
@@ -380,14 +395,14 @@ describe('Header native Android actions', () => {
     await menu.find('[data-testid="navbar-native-open-in-browser"]').trigger('click');
     await flushPromises();
     expect(bridge.sent).toContainEqual({ type: 'action', action: 'open-in-browser' });
-    wrapper.destroy();
+    wrapper.unmount();
   });
 
   test('the desktop navbar shows no native dropdown without the bridge', async () => {
     const wrapper = mountWithDrawer();
     await flushPromises();
     expect(wrapper.find('[data-testid="navbar-native-menu"]').exists()).toBe(false);
-    wrapper.destroy();
+    wrapper.unmount();
   });
 
   test('reports drawer state and closes on a native close-menu request', async () => {
@@ -412,7 +427,7 @@ describe('Header native Android actions', () => {
     expect(isDrawerOpen(wrapper)).toBe(true);
     expect(wrapper.findAll('[data-testid$="native-auth-settings"]')).toHaveLength(0);
 
-    wrapper.destroy();
+    wrapper.unmount();
     expect(bridge.removeEventListener).toHaveBeenCalled();
   });
 });
