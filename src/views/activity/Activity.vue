@@ -1,6 +1,7 @@
 <template lang="pug">
 div
-  h3.mb-0 {{ $t('activity.title') }} #[span.d-sm-inline.d-none {{ $t('activity.for') }} ]
+  //- The space sits inside the interpolation: Vue 3 drops a trailing space-only text node
+  h3.mb-0 {{ $t('activity.title') }} #[span.d-sm-inline.d-none {{ $t('activity.for') + ' ' }}]
     span.text-muted.d-sm-inline-block.d-block
       span(v-if="periodIsBrowseable") {{ friendlyperiod(timeperiod) }}
       span(v-else) {{ periodLengthTitle }}
@@ -384,6 +385,13 @@ div
   // page heading.
   width: 9.5rem;
   min-width: 9.5rem;
+}
+
+// Bootstrap 5 sizes every child of a .row like a column
+.nav.row > .nav-item {
+  width: auto;
+  max-width: none;
+  padding: 0;
 }
 
 .nav {
