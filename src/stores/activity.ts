@@ -2,6 +2,7 @@ import * as _ from 'lodash';
 import { filter, flow, groupBy, map, reverse, sortBy, values } from 'lodash/fp';
 import moment from 'moment';
 import { defineStore } from 'pinia';
+import { toRaw } from 'vue';
 import queries, { type ActivityQuerySource, type MultiQueryParams } from '~/queries';
 import { useBucketsStore } from '~/stores/buckets';
 import { useCategoryStore } from '~/stores/categories';
@@ -469,13 +470,13 @@ export const useActivityStore = defineStore('activity', {
       if (this.loaded) {
         getClient().abort();
       }
-      if (!this.loaded || this.query_options !== query_options || query_options.force) {
+      if (!this.loaded || toRaw(this.query_options) !== query_options || query_options.force) {
         try {
           await this.load(query_options);
         } finally {
           // Also when a query fails, so the progress bar doesn't get stuck.
           // Not when a newer load has taken over (its progress is still live).
-          if (this.query_options === query_options) {
+          if (toRaw(this.query_options) === query_options) {
             this.progress = null;
           }
         }
@@ -489,13 +490,14 @@ export const useActivityStore = defineStore('activity', {
     async load(initial_options: QueryOptions) {
       const settingsStore = useSettingsStore();
       const bucketsStore = useBucketsStore();
-      this.start_loading(initial_options);
-      // Filled in on the same object that start_loading stored in state.
+      // Filled in before start_loading stores the object in state, so components that
+      // read query_options.timeperiod see it (Vue 3 tracks changes through the store only).
       let query_options: ResolvedQueryOptions = Object.assign(initial_options, {
         timeperiod:
           initial_options.timeperiod ??
           dateToTimeperiod(initial_options.date, settingsStore.startOfDay),
       });
+      this.start_loading(query_options);
 
       await bucketsStore.ensureLoaded();
 
@@ -579,7 +581,7 @@ export const useActivityStore = defineStore('activity', {
     // Load category history for the current query if a load skipped it,
     // e.g. when switching to a view that shows the timeline barchart.
     async ensure_category_history() {
-      const query_options = this.query_options;
+      const query_options = toRaw(this.query_options);
       if (
         !(query_options && hasTimeperiod(query_options)) ||
         this.category.by_period ||
@@ -595,7 +597,7 @@ export const useActivityStore = defineStore('activity', {
           await this.query_category_time_by_period(query_options);
         } finally {
           // Not part of a load, so ensure_loaded won't clear the progress bar.
-          if (this.query_options === query_options) {
+          if (toRaw(this.query_options) === query_options) {
             this.progress = null;
           }
           if (historyRequest?.promise === promise) historyRequest = null;
@@ -1120,7 +1122,7 @@ export const useActivityStore = defineStore('activity', {
       periods = periods.filter((period) => new Date(period.split('/')[0] ?? '') < new Date());
       this.progress_add(periods.length);
 
-      const loading = this.query_options;
+      const loading = toRaw(this.query_options);
       const signal = getClient().controller.signal;
       let cancelled = false;
       signal.onabort = () => {
@@ -1204,7 +1206,7 @@ export const useActivityStore = defineStore('activity', {
       by_period = _.fromPairs(_.toPairs(by_period).filter((o) => o[1]));
 
       // A newer load took over; drop this result.
-      if (this.query_options !== loading) return;
+      if (toRaw(this.query_options) !== loading) return;
       this.query_category_time_by_period_completed({ by_period });
     },
 

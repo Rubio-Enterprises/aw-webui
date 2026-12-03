@@ -103,11 +103,11 @@ describe('TimelineBarChart hourly labels', () => {
 describe('TimelineBarChart weekly labels', () => {
   let originalLocale: string;
   beforeEach(() => {
-    originalLocale = i18n.locale;
-    i18n.locale = 'en-US';
+    originalLocale = i18n.global.locale.value;
+    i18n.global.locale.value = 'en-US';
   });
   afterEach(() => {
-    i18n.locale = originalLocale;
+    i18n.global.locale.value = originalLocale;
   });
 
   test('labels a single weekly bar with its start date, not seven weekdays', () => {
@@ -182,12 +182,12 @@ describeStockholm('TimelineBarChart DST labels', () => {
       const nextWeek = new Date(start);
       nextWeek.setDate(nextWeek.getDate() + 7);
       expect(nextWeek.getTimezoneOffset()).toBe(after);
-      const originalLocale = i18n.locale;
+      const originalLocale = i18n.global.locale.value;
       try {
-        i18n.locale = 'en-US';
+        i18n.global.locale.value = 'en-US';
         expect(chartLabels(start, 3, 'weeks')).toEqual(expected);
       } finally {
-        i18n.locale = originalLocale;
+        i18n.global.locale.value = originalLocale;
       }
     },
   );

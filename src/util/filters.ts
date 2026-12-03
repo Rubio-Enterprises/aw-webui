@@ -1,5 +1,5 @@
 // Formatting helpers that templates call as functions, e.g. `{{ friendlytime(timestamp) }}`.
-// They were Vue 2 filters (`{{ friendlytime(timestamp) }}`); Vue 3 dropped filters, so
+// They were Vue 2 filters (`{{ timestamp | friendlytime }}`); Vue 3 dropped filters, so
 // main.ts exposes these on every component instead.
 import moment from 'moment';
 import { friendlydate, seconds_to_duration } from './time';
