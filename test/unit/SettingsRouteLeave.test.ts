@@ -1,16 +1,23 @@
-import Vue from 'vue';
-import VueRouter from 'vue-router';
+import { mount } from '@vue/test-utils';
+import { defineComponent, h, nextTick } from 'vue';
+import {
+  createMemoryHistory,
+  createRouter,
+  isNavigationFailure,
+  NavigationFailureType,
+  RouterView,
+} from 'vue-router';
 import SettingsComponent from '~/views/settings/Settings.vue';
 import { optionsApi } from '../helpers/vue';
 
-const Settings = optionsApi(SettingsComponent);
+const Settings = optionsApi(SettingsComponent) as unknown as {
+  beforeRouteLeave: (...args: unknown[]) => unknown;
+};
 
 const mockCategoryStore = { classes_unsaved_changes: true };
 jest.mock('~/stores/categories', () => ({
   useCategoryStore: () => mockCategoryStore,
 }));
-
-Vue.use(VueRouter);
 
 describe('Settings route leave confirmation', () => {
   test.each([
@@ -18,48 +25,45 @@ describe('Settings route leave confirmation', () => {
     [false, '/settings'],
     [null, '/settings'],
   ])('waits for the modal, then respects %s', async (confirmed, expectedPath) => {
-    let resolveModal: (confirmed: boolean | null) => void;
+    let resolveModal: (confirmed: boolean | null) => void = () => undefined;
     const msgBoxConfirm = jest.fn(
       () =>
         new Promise((resolve) => {
           resolveModal = resolve;
         }),
     );
-    const router = new VueRouter({
-      mode: 'abstract',
+    const router = createRouter({
+      history: createMemoryHistory(),
       routes: [
         {
           path: '/settings',
-          component: {
-            render: (h) => h('div'),
+          component: defineComponent({
+            render: () => h('div'),
             beforeRouteLeave: Settings.beforeRouteLeave,
-            created() {
-              this.$modal = { msgBoxConfirm };
-              this.$t = (key) => key;
-            },
-          },
+          }),
         },
-        { path: '/next', component: { render: (h) => h('div') } },
+        { path: '/next', component: { render: () => h('div') } },
       ],
     });
-    const app = new Vue({ router, render: (h) => h('router-view') }).$mount();
+    const wrapper = mount(RouterView, {
+      global: { plugins: [router], mocks: { $modal: { msgBoxConfirm }, $t: (key: string) => key } },
+    });
     try {
       await router.push('/settings');
-      await Vue.nextTick();
-      const navigation = router.push('/next').catch((error) => error);
+      await nextTick();
+      const navigation = router.push('/next');
+      await nextTick();
       expect(msgBoxConfirm).toHaveBeenCalledTimes(1);
-      expect(router.currentRoute.path).toBe('/settings');
+      expect(router.currentRoute.value.path).toBe('/settings');
 
       resolveModal(confirmed);
       const result = await navigation;
-      expect(router.currentRoute.path).toBe(expectedPath);
+      expect(router.currentRoute.value.path).toBe(expectedPath);
       if (!confirmed) {
-        expect(VueRouter.isNavigationFailure(result, VueRouter.NavigationFailureType.aborted)).toBe(
-          true,
-        );
+        expect(isNavigationFailure(result, NavigationFailureType.aborted)).toBe(true);
       }
     } finally {
-      app.$destroy();
+      wrapper.unmount();
     }
   });
 });
