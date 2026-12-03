@@ -1,5 +1,4 @@
-import { createLocalVue, shallowMount } from '@vue/test-utils';
-import BootstrapVue from 'bootstrap-vue';
+import { shallowMount } from '@vue/test-utils';
 import moment from 'moment';
 import { createPinia, setActivePinia } from 'pinia';
 import { useBucketsStore } from '~/stores/buckets';
@@ -7,12 +6,12 @@ import { useCategoryStore } from '~/stores/categories';
 import { useSettingsStore } from '~/stores/settings';
 import { type AlertGoal, getDefaultAlertGoals } from '~/util/alerts';
 import Alerts from '~/views/Alerts.vue';
-import { withVm } from '../helpers/vue';
+import { bootstrap, withVm } from '../helpers/vue';
 
-const localVue = createLocalVue();
-localVue.use(BootstrapVue);
-localVue.filter('friendlyduration', (v) => String(v));
-localVue.filter('friendlytime', (v) => String(v));
+const filters = {
+  friendlyduration: (v: unknown) => String(v),
+  friendlytime: (v: unknown) => String(v),
+};
 
 // Mounts the view with a stubbed $aw client. Buckets are pre-seeded so
 // mounted() resolves a hostname without reaching for the global AWClient.
@@ -58,9 +57,11 @@ function mountAlerts({
 
   const wrapper = withVm<AlertsVm>(
     shallowMount(Alerts, {
-      localVue,
-      mocks: { $aw: { query } },
-      stubs: { icon: true },
+      global: {
+        plugins: [bootstrap],
+        mocks: { ...filters, $aw: { query } },
+        stubs: { icon: true },
+      },
     }),
   );
   wrapper.setData({ hostname: 'testhost' });
@@ -334,11 +335,11 @@ describe('Alerts goal persistence', () => {
       }
       expect(wrapper.vm.alerts).toEqual(stored);
       expect(settingsStore.alerts).toEqual(stored);
-      wrapper.destroy();
+      wrapper.unmount();
       const remounted = mountAlerts();
       await settle();
       expect(remounted.wrapper.vm.alerts).toEqual(stored);
-      remounted.wrapper.destroy();
+      remounted.wrapper.unmount();
       save.mockRestore();
       errors.mockRestore();
     },
