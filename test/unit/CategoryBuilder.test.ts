@@ -1,7 +1,6 @@
 import { createTestingPinia } from '@pinia/testing';
-import { createLocalVue, mount, shallowMount, type Wrapper } from '@vue/test-utils';
-import { createPinia, PiniaVuePlugin, setActivePinia } from 'pinia';
-import type { VueConstructor } from 'vue';
+import { mount, shallowMount, type VueWrapper } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import QueryOptions from '~/components/QueryOptions.vue';
 import { useBucketsStore } from '~/stores/buckets';
 import { useCategoryStore } from '~/stores/categories';
@@ -16,9 +15,6 @@ jest.mock('~/util/awclient', () => ({ getClient: jest.fn() }));
 const CategoryBuilder = optionsApi(CategoryBuilderComponent);
 const getClient = getClientImpl as jest.Mock;
 
-const localVue = createLocalVue();
-localVue.use(PiniaVuePlugin);
-localVue.component('aw-query-options', QueryOptions);
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 const androidBucket = {
   id: 'aw-watcher-android-legacy',
@@ -55,7 +51,7 @@ interface IgnoredWordsVm {
 }
 
 describe('CategoryBuilder loading', () => {
-  let wrapper: Wrapper<BuilderVm>;
+  let wrapper: VueWrapper<BuilderVm>;
   let pinia: ReturnType<typeof createTestingPinia>;
   let buckets: ReturnType<typeof useBucketsStore>;
   let categories: ReturnType<typeof useCategoryStore>;
@@ -72,19 +68,18 @@ describe('CategoryBuilder loading', () => {
   });
 
   afterEach(() => {
-    wrapper?.destroy();
+    wrapper?.unmount();
     jest.restoreAllMocks();
   });
 
   function mountBuilder(realOptions = false) {
-    wrapper = (realOptions ? mount : shallowMount)(
-      CategoryBuilderComponent as VueConstructor<BuilderVm>,
-      {
-        localVue,
-        pinia,
+    wrapper = (realOptions ? mount : shallowMount)(CategoryBuilderComponent, {
+      global: {
+        plugins: [pinia],
+        components: { 'aw-query-options': QueryOptions },
         stubs: {
           'aw-query-options': !realOptions,
-          'b-button': true,
+          'b-button': { template: '<button><slot /></button>' },
           'b-spinner': true,
           'b-modal': true,
           'b-form': true,
@@ -95,7 +90,7 @@ describe('CategoryBuilder loading', () => {
           'b-form-checkbox': true,
         },
       },
-    );
+    }) as unknown as VueWrapper<BuilderVm>;
     return wrapper;
   }
 
@@ -120,7 +115,7 @@ describe('CategoryBuilder loading', () => {
     window.dispatchEvent(dirty);
     expect(dirty.defaultPrevented).toBe(true);
 
-    wrapper.destroy();
+    wrapper.unmount();
     expect(removeListener).toHaveBeenCalledWith('beforeunload', handler);
     const afterDestroy = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(afterDestroy);
@@ -154,8 +149,8 @@ describe('CategoryBuilder loading', () => {
       await flush();
       expect(wrapper.text()).not.toContain('Loading...');
       expect(wrapper.find('[role="alert"]').text()).toContain('Could not load');
-      const retry = wrapper.findAll('b-button-stub').wrappers.find((w) => w.text() === 'Retry');
-      await retry.vm.$emit('click');
+      const retry = wrapper.findAll('button').find((w) => w.text() === 'Retry');
+      await retry?.trigger('click');
       await flush();
       expect(wrapper.find('[role="alert"]').exists()).toBe(false);
       expect(wrapper.text()).toContain('Firefox');
