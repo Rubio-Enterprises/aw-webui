@@ -516,3 +516,16 @@ describe('EventEditor start and end inputs', () => {
     expect(wrapper.vm.editedEvent.duration).toBe(20 * 60);
   });
 });
+
+describe('EventEditor data table', () => {
+  test('shows each data key beside its editable value', async () => {
+    const { wrapper } = mountEditor();
+    await flush();
+    await showModal(wrapper);
+
+    const tables = wrapper.findAll('table');
+    const inputs = tables[tables.length - 1].findAll('input');
+    expect(inputs.map((i) => (i.element as HTMLInputElement).value)).toEqual(['title', 'original']);
+    expect((inputs[0].element as HTMLInputElement).disabled).toBe(true);
+  });
+});
