@@ -32,6 +32,18 @@ describe('ColorPicker', () => {
     }
   });
 
+  test('follows a colour the parent sets after mounting', async () => {
+    const wrapper = mountPicker('#000000');
+    try {
+      await wrapper.setProps({ modelValue: '#4ADE80' });
+      await wrapper.setData({ displayPicker: true });
+      expect(wrapper.find('.vc-compact-picker [aria-selected="true"]').exists()).toBe(false);
+      expect((wrapper.vm as unknown as { colorValue: string }).colorValue).toBe('#4ADE80');
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   test('keeps a translucent colour as rgba()', async () => {
     const wrapper = mountPicker('#000000');
     try {

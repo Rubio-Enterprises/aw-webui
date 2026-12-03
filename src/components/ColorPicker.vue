@@ -52,6 +52,11 @@ export default defineComponent({
     };
   },
   watch: {
+    // The parent may set the colour after mounting (BootstrapVueNext mounts modal content
+    // before the modal's show handler fills in the form)
+    modelValue(val: string) {
+      if (val && val !== this.colorValue) this.setColor(val);
+    },
     colorValue(val: string) {
       if (val) {
         this.$emit('update:modelValue', val);
