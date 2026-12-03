@@ -17,7 +17,7 @@ import {
 } from './sunburstChart';
 
 // The chart and its observer, kept out of Vue's reactivity
-const charts = new WeakMap<object, { chart: SunburstChart; observer: ResizeObserver }>();
+const charts = new WeakMap<object, { chart: SunburstChart; observer?: ResizeObserver }>();
 
 export default defineComponent({
   name: 'sunburst-chart',
@@ -79,16 +79,19 @@ export default defineComponent({
         this.graphNodes.root = node && markRaw(node);
       },
     });
-    const observer = new ResizeObserver(() => {
-      if (chart.resize(false)) chart.draw(this.data, { onlyRedraw: true });
-    });
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? undefined
+        : new ResizeObserver(() => {
+            if (chart.resize(false)) chart.draw(this.data, { onlyRedraw: true });
+          });
     charts.set(this, { chart, observer });
     chart.resize(true);
     chart.draw(this.data);
-    observer.observe(this.$refs.viewport as HTMLElement);
+    observer?.observe(this.$refs.viewport as HTMLElement);
   },
   beforeUnmount() {
-    charts.get(this)?.observer.disconnect();
+    charts.get(this)?.observer?.disconnect();
     charts.delete(this);
   },
   methods: {

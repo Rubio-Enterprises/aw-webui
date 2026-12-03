@@ -2,8 +2,8 @@ import moment from 'moment';
 import { optionsApi, withVm } from '../helpers/vue';
 import 'moment/locale/de';
 import { createTestingPinia } from '@pinia/testing';
-import { createLocalVue, shallowMount } from '@vue/test-utils';
-import { createPinia, PiniaVuePlugin, setActivePinia } from 'pinia';
+import { shallowMount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import { useSettingsStore } from '~/stores/settings';
 import { getClient as getClientImpl } from '~/util/awclient';
 import BillingViewComponent from '~/views/BillingView.vue';
@@ -132,14 +132,11 @@ describe('report calendar week start', () => {
         startOfWeek
       ];
       const queried: Record<string, string[]> = {};
-      const localVue = createLocalVue();
-      localVue.use(PiniaVuePlugin);
       const stubs = [
         'b-form-group',
         'b-form-select',
         'b-form-input',
         'b-input-group',
-        'b-input-group-prepend',
         'b-button',
         'b-alert',
         'b-spinner',
@@ -149,7 +146,7 @@ describe('report calendar week start', () => {
       ];
       for (const component of [WorkReportComponent, BillingViewComponent]) {
         const wrapper = withVm<{ loadData: () => Promise<void> }>(
-          shallowMount(component, { localVue, pinia, stubs }),
+          shallowMount(component, { global: { plugins: [pinia], stubs } }),
         );
         try {
           // Allow the real mounted hook to select supported hosts.
@@ -160,7 +157,7 @@ describe('report calendar week start', () => {
           const periods = query.mock.calls[query.mock.calls.length - 1][0];
           queried[component.name] = periods;
         } finally {
-          wrapper.destroy();
+          wrapper.unmount();
         }
       }
       expectWindow(
