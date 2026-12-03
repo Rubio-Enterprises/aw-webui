@@ -17,6 +17,9 @@ import {
   scaleSqrt,
   select,
 } from 'd3';
+// Adds selection.transition(). d3 marks itself free of side effects, so a bundler drops
+// this patch unless it is imported on its own.
+import 'd3-transition';
 
 // A node of the data the chart is given: a name, and either a size or children
 export interface SunburstDatum {

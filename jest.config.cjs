@@ -43,6 +43,8 @@ module.exports = {
         '^~/(.+)$': '<rootDir>/src/$1',
         '\\.(css|scss)$': '<rootDir>/test/helpers/styleStub.js',
         '^d3$': '<rootDir>/node_modules/d3/dist/d3.min.js',
+        // The d3 bundle already installs selection.transition()
+        '^d3-transition$': '<rootDir>/node_modules/d3/dist/d3.min.js',
       },
       moduleFileExtensions: ['js', 'mjs', 'ts', 'vue', 'json'],
       modulePathIgnorePatterns: ['test/e2e/screenshot.test.ts'], // Don't run this file in npm test
@@ -63,6 +65,7 @@ module.exports = {
         '^~/(.+)$': '<rootDir>/src/$1',
         '\\.(css|scss)$': '<rootDir>/test/helpers/styleStub.js',
         '^d3$': '<rootDir>/node_modules/d3/dist/d3.min',
+        '^d3-transition$': '<rootDir>/node_modules/d3/dist/d3.min',
       },
     },
   ],
