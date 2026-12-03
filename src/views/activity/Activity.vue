@@ -365,6 +365,11 @@ div
   border-radius: 0.1rem;
 }
 
+// BootstrapVueNext's dropdown is a block; BootstrapVue's sat inline beside the label
+.host-selector {
+  display: inline-block;
+}
+
 .host-selector-row {
   white-space: nowrap;
   line-height: 1.8;

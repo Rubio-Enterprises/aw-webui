@@ -341,20 +341,6 @@ export default defineComponent({
   }
 }
 
-.aw-nav-drawer {
-  :deep(.nav-link),
-  :deep(.dropdown-item) {
-    display: flex;
-    align-items: center;
-    min-height: 48px;
-  }
-
-  :deep(.nav-item) {
-    margin-left: 0;
-    margin-right: 0;
-  }
-}
-
 .abs-center {
   position: absolute;
   left: 50%;
@@ -366,6 +352,38 @@ export default defineComponent({
 .nav-item {
   .nav-link {
     color: #555 !important;
+  }
+}
+
+// The drawer is teleported to <body>, outside this component's scoped styles and the
+// navbar's font; the spacing matches BootstrapVue's sidebar
+.aw-nav-drawer {
+  font-family: "Varela Round", sans-serif;
+
+  .offcanvas-header {
+    padding: 0.5rem 1rem;
+  }
+
+  .offcanvas-title {
+    font-size: 1.5rem;
+    line-height: 1.5;
+    font-weight: bold;
+  }
+
+  .offcanvas-body {
+    padding: 0;
+  }
+
+  .nav-link,
+  .dropdown-item {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+  }
+
+  .nav-item {
+    margin-left: 0;
+    margin-right: 0;
   }
 }
 </style>

@@ -105,6 +105,11 @@ div
 }
 
 .btn-group {
+  // Bootstrap 4's reboot gave every label this margin
+  > label.btn-light {
+    margin-bottom: 0.5rem;
+  }
+
   input[type='radio']:checked + label {
     background-color: #495057;
     color: #fff;

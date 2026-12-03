@@ -7,7 +7,7 @@ div
     :event="editableEvent", :bucket_id="bucket_id",
     @save="(e) => $emit('save', e)", @delete="removeEvent"
   )
-  b-card.event-container
+  b-card.event-container(no-body)
     template(#header)
       span
         h4.card-title {{ $t('ui.eventList.title') }}
