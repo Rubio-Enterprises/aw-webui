@@ -5,13 +5,15 @@ const stubs = ['b-input-group', 'b-input-group-append', 'b-button', 'b-btn', 'ic
 
 function mountPicker(value: string) {
   return mount(ColorPicker, {
-    propsData: { value },
-    stubs: {
-      ...Object.fromEntries(stubs.map((s) => [s, { template: '<div><slot /></div>' }])),
-      'b-form-input': true,
-    },
-    mocks: { $t: (key: string) => key },
+    props: { modelValue: value },
     attachTo: document.body,
+    global: {
+      stubs: {
+        ...Object.fromEntries(stubs.map((s) => [s, { template: '<div><slot /></div>' }])),
+        'b-form-input': true,
+      },
+      mocks: { $t: (key: string) => key },
+    },
   });
 }
 
@@ -24,9 +26,9 @@ describe('ColorPicker', () => {
       expect(selected.attributes('title')).toBe('#4D4D4D');
 
       await wrapper.find('.vc-compact-picker [title="#F44E3B"]').trigger('click');
-      expect(wrapper.emitted('input')?.at(-1)).toEqual(['#F44E3B']);
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['#F44E3B']);
     } finally {
-      wrapper.destroy();
+      wrapper.unmount();
     }
   });
 
@@ -37,9 +39,9 @@ describe('ColorPicker', () => {
         'rgba(244, 78, 59, 0.5)',
       );
       await wrapper.vm.$nextTick();
-      expect(wrapper.emitted('input')?.at(-1)).toEqual(['rgba(244, 78, 59, 0.5)']);
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['rgba(244, 78, 59, 0.5)']);
     } finally {
-      wrapper.destroy();
+      wrapper.unmount();
     }
   });
 });

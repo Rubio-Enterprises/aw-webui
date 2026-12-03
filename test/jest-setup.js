@@ -1,4 +1,5 @@
 import { config } from '@vue/test-utils';
+import { getActivePinia } from 'pinia';
 import en from '~/i18n/locales/en';
 
 function lookup(obj, keys) {
@@ -24,7 +25,16 @@ const $t = (key, params) => {
 // For tests that call component methods with a hand-built `this` (test/helpers/vue.ts)
 globalThis.__awTestT = $t;
 
-// Tests set their own mocks per mount; these come with every mount.
+// Every mount gets the $t stub, and the Pinia the test made active, as $pinia: components
+// using mapStores read it, as an app with app.use(pinia) would provide it.
+const activePinia = {
+  install(app) {
+    const pinia = getActivePinia();
+    if (pinia) app.use(pinia);
+  },
+};
+
 beforeEach(() => {
   config.global.mocks = { $t };
+  config.global.plugins = [activePinia];
 });

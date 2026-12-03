@@ -1,6 +1,5 @@
 import { createTestingPinia } from '@pinia/testing';
-import { shallowMount, type Wrapper } from '@vue/test-utils';
-import type Vue from 'vue';
+import { shallowMount, type VueWrapper } from '@vue/test-utils';
 import HomeComponent from '~/views/Home.vue';
 import { optionsApi, withVm } from '../helpers/vue';
 
@@ -49,11 +48,11 @@ describe('Home supporter nudge', () => {
 });
 
 describe('Home subscribe CTA src', () => {
-  let wrapper: Wrapper<Vue> | null = null;
+  let wrapper: VueWrapper | null = null;
 
   afterEach(() => {
     if (wrapper) {
-      wrapper.destroy();
+      wrapper.unmount();
       wrapper = null;
     }
   });
@@ -62,18 +61,15 @@ describe('Home subscribe CTA src', () => {
     createTestingPinia();
     const mounted = withVm<{ subscribeUrl: string }>(
       shallowMount(HomeComponent, {
-        mocks: { $isAndroid: isAndroid },
-        stubs: ['b-alert', 'b-button', 'router-link'],
+        global: { mocks: { $isAndroid: isAndroid }, stubs: ['b-alert', 'b-button', 'router-link'] },
       }),
     );
     wrapper = mounted;
     return mounted;
   }
 
-  function subscribeHref(vmWrapper: Wrapper<Vue>): string {
-    const link = vmWrapper
-      .findAll('a')
-      .wrappers.find((a) => a.text().includes('Support ActivityWatch'));
+  function subscribeHref(vmWrapper: VueWrapper): string {
+    const link = vmWrapper.findAll('a').find((a) => a.text().includes('Support ActivityWatch'));
     expect(link).toBeTruthy();
     return link.attributes('href');
   }

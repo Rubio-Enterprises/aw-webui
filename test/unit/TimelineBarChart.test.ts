@@ -6,7 +6,7 @@ describe('TimelineBarChart', () => {
   test('passes chart data and options to the vue-chartjs Bar props', () => {
     const datasets = [{ label: 'Work', backgroundColor: '#4ADE80', data: [1, 2, 3, 4, 5, 6, 7] }];
     const wrapper = shallowMount(TimelineBarChart, {
-      propsData: {
+      props: {
         datasets,
         timeperiod_start: '2026-10-19',
         timeperiod_length: [7, 'days'],
@@ -19,6 +19,6 @@ describe('TimelineBarChart', () => {
     expect(bar.props('data').labels).toHaveLength(7);
     expect(bar.props('options')).toMatchObject({ responsive: true, maintainAspectRatio: false });
     expect(bar.attributes('height')).toBe('200');
-    wrapper.destroy();
+    wrapper.unmount();
   });
 });
