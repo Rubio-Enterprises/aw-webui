@@ -1,22 +1,45 @@
-import { createLocalVue, mount, type Wrapper } from '@vue/test-utils';
-import BootstrapVue from 'bootstrap-vue';
-import type Vue from 'vue';
+import { mount, type VueWrapper } from '@vue/test-utils';
+import moment from 'moment';
+import { type ComponentPublicInstance, h } from 'vue';
 import EventEditor from '~/components/EventEditor.vue';
-import { withVm } from '../helpers/vue';
+import { bootstrap, withVm } from '../helpers/vue';
 
 interface EditorVm {
   busy: boolean;
   error: string;
-  editedEvent: { duration: number; data: { title: string } };
+  editedEvent: { duration: number; timestamp: string | Date; data: { title: string } };
   $refs: { eventEditModal: { show: () => void; hide: () => void } };
   save: () => Promise<void>;
   delete_: () => Promise<void>;
   close: () => void;
 }
 
-const localVue = createLocalVue();
-localVue.use(BootstrapVue);
-localVue.filter('friendlyduration', (v) => String(v));
+// Stands in for BModal: its show/hide are spies, and its content renders in place.
+// The props mirror the BModal ones the editor binds.
+const modalStub = {
+  name: 'BModal',
+  props: {
+    id: String,
+    title: String,
+    centered: Boolean,
+    noFooter: Boolean,
+    noCloseOnBackdrop: Boolean,
+    noCloseOnEsc: Boolean,
+    noHeaderClose: Boolean,
+  },
+  data: () => ({ visible: false }),
+  methods: {
+    show: jest.fn(function (this: { visible: boolean }) {
+      this.visible = true;
+    }),
+    hide: jest.fn(function (this: { visible: boolean }) {
+      this.visible = false;
+    }),
+  },
+  template: '<div class="modal" v-if="visible"><slot /></div>',
+};
+const stubs = { 'b-modal': modalStub, icon: true };
+const mocks = { friendlyduration: (v: unknown) => String(v) };
 
 // A promise whose settlement the test controls, so "request in flight" is an
 // observable state rather than a race.
@@ -34,9 +57,8 @@ const flush = async () => {
   for (let i = 0; i < 10; i++) await Promise.resolve();
 };
 
-// BootstrapVue renders modal body content into document.body, and only once
-// the modal is shown — so visible-text assertions have to open it first.
-async function showModal(wrapper: Wrapper<Vue & EditorVm>) {
+// The modal renders its content only once shown, so visible-text assertions open it first.
+async function showModal(wrapper: VueWrapper<ComponentPublicInstance & EditorVm>) {
   wrapper.vm.$refs.eventEditModal.show();
   await flush();
   await wrapper.vm.$nextTick();
@@ -72,11 +94,9 @@ function mountEditor({
 
   const wrapper = withVm<EditorVm>(
     mount(EventEditor, {
-      localVue,
-      propsData: { event, bucket_id: 'test-bucket' },
-      mocks: { $aw },
-      stubs: { datetime: true, icon: true },
+      props: { event, bucket_id: 'test-bucket' },
       attachTo: document.body,
+      global: { plugins: [bootstrap], mocks: { ...mocks, $aw }, stubs },
     }),
   );
 
@@ -146,18 +166,18 @@ describe('EventEditor save', () => {
     expect(payload.data.title).toBe('submitted');
     expect(payload.duration).toBe(60);
     expect($aw.replaceEvent.mock.calls[0][1]).toEqual(payload);
-    wrapper.destroy();
+    wrapper.unmount();
   });
 
   test('closes the modal before notifying the parent', async () => {
     const { wrapper } = mountEditor();
     await flush();
 
-    const order = [];
+    const order: string[] = [];
     jest
       .spyOn(wrapper.vm.$refs.eventEditModal, 'hide')
       .mockImplementation(() => order.push('hide'));
-    wrapper.vm.$on('save', () => order.push('emit'));
+    await wrapper.setProps({ onSave: () => order.push('emit') } as never);
 
     await wrapper.vm.save();
     await flush();
@@ -384,7 +404,7 @@ describe('EventEditor cancel', () => {
 
     expect(modal.props('noCloseOnEsc')).toBe(true);
     expect(modal.props('noCloseOnBackdrop')).toBe(true);
-    expect(modal.props('hideHeaderClose')).toBe(true);
+    expect(modal.props('noHeaderClose')).toBe(true);
 
     inFlight.resolve();
     await flush();
@@ -423,26 +443,19 @@ describe('EventEditor inside a parent that reacts to success', () => {
           this.event = null;
         },
       },
-      render(h) {
+      render() {
         return h(
           'div',
           this.event
-            ? [
-                h(EventEditor, {
-                  props: { event: this.event, bucket_id: 'test-bucket' },
-                  on: { save: this.onSave },
-                }),
-              ]
+            ? [h(EventEditor, { event: this.event, bucket_id: 'test-bucket', onSave: this.onSave })]
             : [],
         );
       },
     };
 
     const wrapper = mount(Parent, {
-      localVue,
-      mocks: { $aw },
-      stubs: { datetime: true, icon: true },
       attachTo: document.body,
+      global: { plugins: [bootstrap], mocks: { ...mocks, $aw }, stubs },
     });
     return { wrapper, $aw, saved };
   }
@@ -476,5 +489,43 @@ describe('EventEditor inside a parent that reacts to success', () => {
     expect(saved).toHaveLength(0);
     expect(wrapper.findComponent(EventEditor).exists()).toBe(true);
     expect(visibleText()).toContain('nope');
+  });
+});
+
+describe('EventEditor start and end inputs', () => {
+  test('edit local times to the minute, keeping the end when the start moves', async () => {
+    const { wrapper } = mountEditor();
+    await flush();
+    await showModal(wrapper);
+
+    const start = wrapper.find('[data-testid="event-editor-start"]');
+    const end = wrapper.find('[data-testid="event-editor-end"]');
+    const local = (iso: string) => moment(iso).format('YYYY-MM-DDTHH:mm');
+    expect((start.element as HTMLInputElement).value).toBe(local('2026-09-10T12:00:00Z'));
+    expect((end.element as HTMLInputElement).value).toBe(local('2026-09-10T12:01:00Z'));
+
+    await end.setValue(local('2026-09-10T12:30:00Z'));
+    expect(wrapper.vm.editedEvent.duration).toBe(30 * 60);
+
+    await start.setValue(local('2026-09-10T12:10:00Z'));
+    expect(moment(wrapper.vm.editedEvent.timestamp).toISOString()).toBe('2026-09-10T12:10:00.000Z');
+    expect(wrapper.vm.editedEvent.duration).toBe(20 * 60);
+
+    // A cleared input leaves the event as it was
+    await start.setValue('');
+    expect(wrapper.vm.editedEvent.duration).toBe(20 * 60);
+  });
+});
+
+describe('EventEditor data table', () => {
+  test('shows each data key beside its editable value', async () => {
+    const { wrapper } = mountEditor();
+    await flush();
+    await showModal(wrapper);
+
+    const tables = wrapper.findAll('table');
+    const inputs = tables[tables.length - 1].findAll('input');
+    expect(inputs.map((i) => (i.element as HTMLInputElement).value)).toEqual(['title', 'original']);
+    expect((inputs[0].element as HTMLInputElement).disabled).toBe(true);
   });
 });

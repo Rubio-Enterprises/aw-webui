@@ -1,5 +1,7 @@
 <template lang="pug">
 div#wrapper(v-if="loaded")
+  //- Renders the modals that this.$modal.msgBoxConfirm creates
+  b-orchestrator
   aw-header
 
   div(:class="{'container': !fullContainer, 'container-fluid': fullContainer}").px-0.px-md-2

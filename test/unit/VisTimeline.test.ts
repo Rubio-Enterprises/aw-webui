@@ -315,13 +315,13 @@ describe('timeline teardown', () => {
       timeline: { destroy },
       onHorizontalWheel: jest.fn(),
     };
-    VisTimeline.beforeDestroy.call(vm);
+    VisTimeline.beforeUnmount.call(vm);
     expect(destroy).toHaveBeenCalledTimes(1);
     expect(vm.timeline).toBeNull();
     expect(el.removeEventListener).toHaveBeenCalledWith('wheel', vm.onHorizontalWheel, {
       capture: true,
     });
-    VisTimeline.beforeDestroy.call(vm);
+    VisTimeline.beforeUnmount.call(vm);
     expect(destroy).toHaveBeenCalledTimes(1);
   });
 

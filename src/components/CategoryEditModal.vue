@@ -1,77 +1,77 @@
 <template lang="pug">
-// The category edit modal
-b-modal(id="edit" ref="edit" :title="$t('ui.categoryEditor.editTitle')" @show="resetModal" @hidden="hidden" @ok="handleOk" @keydown.native.enter="handleEnter" :ok-disabled="!canSubmit")
-  div.my-1
-    b-input-group.my-1(:prepend="$t('ui.categoryEditor.name')")
-      b-form-input(v-model="editing.name")
-    b-input-group(:prepend="$t('ui.categoryEditor.parent')")
-      b-select(v-model="editing.parent", :options="allCategories")
-    //| ID: {{editing.id}}
+//- The category edit modal
+b-modal(id="edit" ref="edit" :title="$t('ui.categoryEditor.editTitle')" @show="resetModal" @hidden="hidden" @ok="handleOk" :ok-disabled="!canSubmit")
+  div(@keydown.enter="handleEnter")
+    div.my-1
+      b-input-group.my-1(:prepend="$t('ui.categoryEditor.name')")
+        b-form-input(v-model="editing.name")
+      b-input-group(:prepend="$t('ui.categoryEditor.parent')")
+        b-form-select(v-model="editing.parent", :options="allCategories")
+      //| ID: {{editing.id}}
 
-  hr
-  div.my-1
-    b {{ $t('ui.categoryEditor.rule') }}
-    b-input-group.my-1(:prepend="$t('ui.categoryEditor.type')")
-      b-select(v-model="editing.rule.type", :options="allRuleTypes")
-    div(v-if="editing.rule.type === 'regex'")
-      b-input-group.my-1(:prepend="$t('ui.categoryEditor.pattern')")
-        b-form-input(v-model="editing.rule.regex")
-      div.d-flex
-        div.flex-grow-1
-          b-form-checkbox(v-model="editing.rule.ignore_case" switch)
-            | {{ $t('ui.categoryEditor.caseInsensitive') }}
-        div.flex-grow-1
-          small.text-right
-            div.text-danger(v-if="!validPattern") {{ $t('settings.activePattern.invalid') }}
-            div.text-warning(v-if="validPattern && broad_pattern") {{ $t('settings.activePattern.tooBroad') }}
-      div.mt-2
-        small.text-muted {{ $t('ui.categoryEditor.matchFields') }}
-        div.d-flex.flex-wrap
-          b-form-checkbox.mr-3(
-            v-for="key in fieldOptions"
-            :key="key"
-            v-model="editing.match_fields"
-            :value="key"
-          ) {{ key }}
-        small.text-muted {{ $t('ui.categoryEditor.matchFieldsHelp') }}
-      b-input-group.my-1(:prepend="$t('settings.categorization.priority')")
-        b-form-input(
-          v-model="editing.priority"
-          type="number"
-          min="0"
-          step="1"
-          :placeholder="$t('settings.categorization.priorityDefault')"
-          :state="priorityState"
-        )
-      small.text-danger(v-if="!validPriority")
-        | {{ $t('settings.categorization.priorityInteger') }}
+    hr
+    div.my-1
+      b {{ $t('ui.categoryEditor.rule') }}
+      b-input-group.my-1(:prepend="$t('ui.categoryEditor.type')")
+        b-form-select(v-model="editing.rule.type", :options="allRuleTypes")
+      div(v-if="editing.rule.type === 'regex'")
+        b-input-group.my-1(:prepend="$t('ui.categoryEditor.pattern')")
+          b-form-input(v-model="editing.rule.regex")
+        div.d-flex
+          div.flex-grow-1
+            b-form-checkbox(v-model="editing.rule.ignore_case" switch)
+              | {{ $t('ui.categoryEditor.caseInsensitive') }}
+          div.flex-grow-1
+            small.text-end
+              div.text-danger(v-if="!validPattern") {{ $t('settings.activePattern.invalid') }}
+              div.text-warning(v-if="validPattern && broad_pattern") {{ $t('settings.activePattern.tooBroad') }}
+        div.mt-2
+          small.text-muted {{ $t('ui.categoryEditor.matchFields') }}
+          div.d-flex.flex-wrap
+            b-form-checkbox.me-3(
+              v-for="key in fieldOptions"
+              :key="key"
+              v-model="editing.match_fields"
+              :value="key"
+            ) {{ key }}
+          small.text-muted {{ $t('ui.categoryEditor.matchFieldsHelp') }}
+        b-input-group.my-1(:prepend="$t('settings.categorization.priority')")
+          b-form-input(
+            v-model="editing.priority"
+            type="number"
+            min="0"
+            step="1"
+            :placeholder="$t('settings.categorization.priorityDefault')"
+            :state="priorityState"
+          )
+        small.text-danger(v-if="!validPriority")
+          | {{ $t('settings.categorization.priorityInteger') }}
 
-  hr
-  div.my-1
-    b {{ $t('ui.categoryEditor.color') }}
+    hr
+    div.my-1
+      b {{ $t('ui.categoryEditor.color') }}
 
-    b-form-checkbox(v-model="editing.inherit_color" switch)
-      | {{ $t('ui.categoryEditor.inheritColor') }}
-    div.mt-1(v-show="!editing.inherit_color")
-      color-picker(v-model="editing.color")
+      b-form-checkbox(v-model="editing.inherit_color" switch)
+        | {{ $t('ui.categoryEditor.inheritColor') }}
+      div.mt-1(v-show="!editing.inherit_color")
+        color-picker(v-model="editing.color")
 
-  hr
-  div.my-1
-    b {{ $t('ui.categoryEditor.productivityScore') }}
-    b-form-checkbox(v-model="editing.inherit_score" switch)
-      | {{ $t('ui.categoryEditor.inheritScore') }}
-    b-input-group.my-1(:prepend="$t('ui.categoryEditor.score')" v-if="!editing.inherit_score")
-      b-form-input(v-model="editing.score")
+    hr
+    div.my-1
+      b {{ $t('ui.categoryEditor.productivityScore') }}
+      b-form-checkbox(v-model="editing.inherit_score" switch)
+        | {{ $t('ui.categoryEditor.inheritScore') }}
+      b-input-group.my-1(:prepend="$t('ui.categoryEditor.score')" v-if="!editing.inherit_score")
+        b-form-input(v-model="editing.score")
 
-  hr
-  div.my-1
-    b-btn(variant="danger", @click="removeClass(categoryId); $refs.edit.hide()")
-      icon(name="trash")
-      | {{ $t('ui.categoryEditor.remove') }}
+    hr
+    div.my-1
+      b-button(variant="danger", @click="removeClass(categoryId); $refs.edit.hide()")
+        icon(name="trash")
+        | {{ $t('ui.categoryEditor.remove') }}
 </template>
 
 <script lang="ts">
-import type { BModal } from 'bootstrap-vue';
 import _ from 'lodash';
 import { defineComponent } from 'vue';
 import ColorPicker from '~/components/ColorPicker.vue';
@@ -82,9 +82,8 @@ import {
   normalizeSelectKeys,
   type Rule,
 } from '~/util/classes';
+import type { ModalRef } from '~/util/modal';
 import { isRegexBroad, validateRegex } from '~/util/validate';
-
-import 'vue-awesome/icons/trash';
 
 // The form's state. Text inputs bind strings here, so priority, color and score can be
 // strings until they are validated and converted on submit.
@@ -107,6 +106,7 @@ export default defineComponent({
   components: {
     'color-picker': ColorPicker,
   },
+  emits: ['hidden', 'ok'],
   props: {
     categoryId: { type: Number, required: true },
   },
@@ -193,7 +193,7 @@ export default defineComponent({
   methods: {
     showModal() {
       // ref="edit" is the b-modal this component renders
-      (this.$refs.edit as BModal | undefined)?.show();
+      (this.$refs.edit as ModalRef | undefined)?.show();
     },
     hidden() {
       this.$emit('hidden');
@@ -292,7 +292,7 @@ export default defineComponent({
       // Hide the modal manually. Saving a rename or reparent re-renders the category
       // tree, which may destroy this component before the tick (activitywatch#1144).
       this.$nextTick(() => {
-        (this.$refs.edit as BModal | undefined)?.hide();
+        (this.$refs.edit as ModalRef | undefined)?.hide();
       });
     },
     resetModal() {

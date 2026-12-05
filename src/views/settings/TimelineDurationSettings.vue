@@ -4,7 +4,7 @@ div
     div
       h5.mb-2.mb-sm-0 {{ $t('settings.timelineDuration.title') }}
     div
-      b-select(size="sm" :value="durationDefault", @change="durationDefault = $event")
+      b-form-select(size="sm" v-model="durationDefault")
           option(:value="15*60") 15min
           option(:value="30*60") 30min
           option(:value="60*60") 1h
@@ -17,7 +17,7 @@ div
     | {{ $t('settings.timelineDuration.help') }}
   div.d-sm-flex.justify-content-between.align-items-center.mt-3
     label.mb-2.mb-sm-0(for="timeline-group-granularity") {{ $t('settings.timelineDuration.groupGranularity') }}
-    b-form-input#timeline-group-granularity(size="sm" type="number" min="0" step="1" :value="timelineGroupGranularity" @change="timelineGroupGranularity = $event" aria-describedby="timeline-group-granularity-help" style="max-width: 8rem")
+    b-form-input#timeline-group-granularity(size="sm" type="number" min="0" step="1" v-model.lazy="timelineGroupGranularity" aria-describedby="timeline-group-granularity-help" style="max-width: 8rem")
   small#timeline-group-granularity-help.text-muted
     | {{ $t('settings.timelineDuration.groupGranularityHelp') }}
 </template>

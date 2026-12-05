@@ -100,6 +100,17 @@ export default {
       ],
     },
   },
+  css: {
+    loaderOptions: {
+      // Bootstrap 5.3's Sass still uses @import and the global color functions
+      scss: {
+        sassOptions: {
+          quietDeps: true,
+          silenceDeprecations: ['import', 'global-builtin', 'color-functions'],
+        },
+      },
+    },
+  },
   pluginOptions: {},
   transpileDependencies: [
     // can be string or regex

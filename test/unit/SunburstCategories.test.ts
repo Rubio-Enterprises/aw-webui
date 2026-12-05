@@ -8,8 +8,6 @@ import { optionsApi } from '../helpers/vue';
 
 const SunburstCategories = optionsApi(SunburstCategoriesComponent);
 
-jest.mock('vue-d3-sunburst/dist/vue-d3-sunburst.css', () => ({}));
-
 describe('SunburstCategories', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
@@ -34,10 +32,10 @@ describe('SunburstCategories', () => {
     ]);
   });
 
-  test('renders the vue-d3-sunburst graph with the overridden d3-color dependency', async () => {
+  test('renders the sunburst graph with the overridden d3-color dependency', async () => {
     const wrapper = mount(SunburstCategoriesComponent, {
       attachTo: document.body,
-      propsData: {
+      props: {
         data: {
           name: 'All',
           children: [
@@ -55,7 +53,7 @@ describe('SunburstCategories', () => {
     expect(wrapper.find('svg').exists()).toBe(true);
     expect(wrapper.findAll('path').length).toBeGreaterThan(0);
 
-    wrapper.destroy();
+    wrapper.unmount();
   });
 
   describe('root ("All") color', () => {
@@ -94,7 +92,7 @@ describe('SunburstCategories', () => {
     const longName = 'ActivityWatch Development';
     const wrapper = mount(SunburstCategoriesComponent, {
       attachTo: document.body,
-      propsData: {
+      props: {
         data: {
           name: 'All',
           children: [{ name: 'Work', children: [{ name: longName, size: 3600 }] }],
@@ -107,12 +105,12 @@ describe('SunburstCategories', () => {
     // jsdom has no layout, so the ring itself is 0px wide: only a leaf, which
     // may overflow past its ring, gets a (truncated) label. The parent would be
     // covered by its child ring, so it gets no overflow allowance and no label.
-    const labels = wrapper.findAll('text.node-info').wrappers.map((w) => w.text());
+    const labels = wrapper.findAll('text.node-info').map((w) => w.text());
     expect(labels).not.toContain('Work');
     const truncated = labels.find((l) => l.endsWith('…'));
     expect(truncated).toBeDefined();
     expect(longName.startsWith(truncated.slice(0, -1))).toBe(true);
 
-    wrapper.destroy();
+    wrapper.unmount();
   });
 });

@@ -32,19 +32,21 @@ describe('Header activity menu (strict-typing regression)', () => {
     ] as IBucket[];
 
     const wrapper = shallowMount(Header, {
-      mocks: { $isAndroid: false, $t: (key: string) => key },
-      stubs: {
-        'b-navbar': passthroughStub,
-        'b-navbar-nav': passthroughStub,
-        'b-navbar-brand': passthroughStub,
-        'b-navbar-toggle': passthroughStub,
-        'b-collapse': passthroughStub,
-        'b-nav-item': passthroughStub,
-        'b-nav-item-dropdown': passthroughStub,
-        'b-dropdown-item': passthroughStub,
-        'b-badge': passthroughStub,
-        'b-sidebar': true,
-        icon: passthroughStub,
+      global: {
+        mocks: { $isAndroid: false, $t: (key: string) => key },
+        stubs: {
+          'b-navbar': passthroughStub,
+          'b-navbar-nav': passthroughStub,
+          'b-navbar-brand': passthroughStub,
+          'b-navbar-toggle': passthroughStub,
+          'b-collapse': passthroughStub,
+          'b-nav-item': passthroughStub,
+          'b-nav-item-dropdown': passthroughStub,
+          'b-dropdown-item': passthroughStub,
+          'b-badge': passthroughStub,
+          'b-sidebar': true,
+          icon: passthroughStub,
+        },
       },
     });
     await flushPromises();

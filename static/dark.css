@@ -4,11 +4,20 @@
   color-scheme: dark;
 }
 
-a, button, span, div, select {
+a,
+button,
+span,
+div,
+select {
   outline: none;
 }
 
-body, button, html, table, pre, code {
+body,
+button,
+html,
+table,
+pre,
+code {
   color: #e9ebf0 !important;
 }
 
@@ -30,7 +39,9 @@ hr {
   border-color: #282c32 !important;
 }
 
-.nav-item a.nav-link {
+/* Dropdown toggles in the navbar are buttons */
+.nav-item a.nav-link,
+.nav-item button.nav-link {
   color: #e9ebf0 !important;
 }
 
@@ -51,17 +62,20 @@ hr {
   border-color: #282c32 !important;
 }
 
-/* Phone navigation drawer: b-sidebar renders .bg-white/.text-dark, which
+/* Phone navigation drawer: the offcanvas panel is white by default, which
    would leave the light nav-link color above on a white panel. */
-.aw-nav-drawer .b-sidebar {
+.offcanvas.aw-nav-drawer {
   background-color: #1a1d24 !important;
   border-color: #282c32 !important;
   color: #e9ebf0 !important;
 }
 
-.aw-nav-drawer .b-sidebar-header,
-.aw-nav-drawer .b-sidebar-header .close {
+.aw-nav-drawer .offcanvas-header {
   color: #e9ebf0 !important;
+}
+
+.aw-nav-drawer .offcanvas-header .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
 }
 
 /* Bootstrap popovers/tooltips render white-on-white in dark mode because
@@ -83,17 +97,10 @@ hr {
   color: #e9ebf0 !important;
 }
 
-.popover .arrow::before {
-  border-color: #2f343c !important;
-}
-
-.popover .arrow::after {
-  border-color: #21252c !important;
-}
-
-.popover.bs-popover-bottom .arrow::after,
-.popover.bs-popover-auto[x-placement^='bottom'] .arrow::after {
-  border-bottom-color: #1a1d24 !important;
+.popover {
+  --bs-popover-arrow-border: #2f343c;
+  --bs-popover-bg: #21252c;
+  --bs-popover-header-bg: #1a1d24;
 }
 
 .tooltip .tooltip-inner {
@@ -101,8 +108,8 @@ hr {
   color: #e9ebf0 !important;
 }
 
-.tooltip .arrow::before {
-  border-color: #2f343c !important;
+.tooltip {
+  --bs-tooltip-bg: #2f343c;
 }
 
 .dropdown-menu .dropdown-item {
@@ -124,7 +131,9 @@ hr {
   background-color: #282c32 !important;
 }
 
-.custom-select, .form-control, select {
+.form-select,
+.form-control,
+select {
   background-color: #1a1d24 !important;
   border-color: #282c32 !important;
   color: #e9ebf0 !important;
@@ -147,6 +156,16 @@ hr {
   background-color: #1a1d24 !important;
 }
 
+.modal-content .btn-close,
+.alert .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+.close {
+  color: #e9ebf0 !important;
+  text-shadow: none !important;
+}
+
 .modal-content .modal-header,
 .modal-content .modal-footer {
   border-color: #282c32 !important;
@@ -156,7 +175,7 @@ hr {
   background-color: #0f131a !important;
 }
 
-.input-group-append button {
+.input-group > .btn {
   border-color: #282c32 !important;
 }
 
@@ -170,24 +189,27 @@ hr {
   color: #212529 !important;
 }
 
-[class*=table-responsive-] > .table,
+[class*="table-responsive-"] > .table,
 .table {
   color: #e9ebf0 !important;
+  /* Bootstrap 5 colours each cell from these rather than inheriting */
+  --bs-table-color: #e9ebf0;
+  --bs-table-bg: transparent;
 }
 
-[class*=table-responsive-] > .table *,
+[class*="table-responsive-"] > .table *,
 .table * {
   border-color: #454d55 !important;
 }
 
-[class*=table-responsive-] > .table tr:hover:not(thead tr),
+[class*="table-responsive-"] > .table tr:hover:not(thead tr),
 .table.b-table.table-hover tbody tr:hover,
 .table-hover tbody tr:hover {
   color: #fff !important;
-  background-color: hsla(0, 0%, 100%, .075) !important;
+  background-color: hsla(0, 0%, 100%, 0.075) !important;
 }
 
-[class*=table-responsive-] > .table .btn-outline-secondary {
+[class*="table-responsive-"] > .table .btn-outline-secondary {
   background-color: #ffc107 !important;
   color: #212529 !important;
 }
@@ -199,17 +221,19 @@ hr {
   border-color: #2f343c !important;
 }
 
-.custom-file-label {
-  background-color: #282c32 !important;
+/* BootstrapVueNext's file picker */
+.b-form-file-control {
+  background-color: #1a1d24 !important;
+  border-color: #282c32 !important;
+}
+
+.b-form-file-button {
+  background-color: #0f131a !important;
   border-color: #282c32 !important;
   color: #e9ebf0 !important;
 }
 
-.card .custom-file {
-  margin-bottom: 15px !important;
-}
-
-.card .custom-file label:after {
+.card input[type="file"]::file-selector-button {
   border-color: #282c32 !important;
   background-color: #0f131a !important;
   color: #e9ebf0 !important;
@@ -230,7 +254,7 @@ hr {
 }
 
 .bucket-row:hover {
-  background-color: hsla(0, 0%, 100%, .075) !important;
+  background-color: hsla(0, 0%, 100%, 0.075) !important;
 }
 
 .list-group-item {
@@ -249,7 +273,8 @@ hr {
   background-color: #282c32 !important;
 }
 
-#visualization *:not([style*="border:"]):not([style*="border-color:"]), svg,
+#visualization *:not([style*="border:"]):not([style*="border-color:"]),
+svg,
 .nav.nav-tabs,
 .btn-outline-secondary {
   border-color: #282c32 !important;
@@ -306,7 +331,7 @@ div[style="color: rgb(85, 85, 85); font-size: 0.9em;"] {
 }
 
 .stopwatch-entry:hover,
-.category-builder-word:hover>* {
+.category-builder-word:hover > * {
   background-color: #282c32 !important;
 }
 
@@ -400,7 +425,8 @@ div[style="color: rgb(85, 85, 85); font-size: 0.9em;"] {
   color: #e9ebf0 !important;
 }
 
-.input-time-interval .btn-group input[type='radio']:checked + label {
+/* BootstrapVueNext draws the Mode toggle as radios too; it keeps its outline style */
+.input-time-interval .btn-group:not(#time-mode) input[type="radio"]:checked + label {
   background: #e9ebf0 !important;
   border-color: #e9ebf0 !important;
   color: #1a1d24 !important;

@@ -23,7 +23,7 @@ describe('exact interval stack bounds', () => {
       { label: 'b', data: [...values] },
     ];
     const wrapper = shallowMount(TimelineBarChart, {
-      propsData: {
+      props: {
         datasets,
         timeperiod_start: '2026-10-20T13:00:00Z',
         timeperiod_length: [span, 'milliseconds'],
@@ -37,7 +37,7 @@ describe('exact interval stack bounds', () => {
       });
     }
     expect(datasets[0].data).toEqual(values);
-    wrapper.destroy();
+    wrapper.unmount();
   });
 
   test.each([
@@ -46,7 +46,7 @@ describe('exact interval stack bounds', () => {
     [1, 'day', false],
   ])('does not clamp non-hourly or non-opted-in data (%p, %p, %p)', (count, unit, clamp) => {
     const wrapper = shallowMount(TimelineBarChart, {
-      propsData: {
+      props: {
         datasets: [{ label: 'a', data: [2] }],
         timeperiod_start: '2026-10-20T13:00:00Z',
         timeperiod_length: [count, unit],
@@ -54,6 +54,6 @@ describe('exact interval stack bounds', () => {
       },
     });
     expect(withVm<ChartVm>(wrapper).vm.chartData.datasets[0].data).toEqual([2]);
-    wrapper.destroy();
+    wrapper.unmount();
   });
 });

@@ -17,15 +17,16 @@ describe('router', () => {
     expect(rootRoute.redirect({})).toBe('/home');
   });
 
-  test('opens Category Builder as a standalone page and redirects its legacy URL', () => {
+  test('opens Category Builder as a standalone page and redirects its legacy URL', async () => {
     const builderRoute = router.options.routes.find((route) => route.path === '/category-builder');
 
     expect(builderRoute).toBeTruthy();
     expect(
       typeof (builderRoute && 'component' in builderRoute ? builderRoute.component : undefined),
     ).toBe('function');
-    expect(router.resolve('/settings/category-builder').route.path).toBe('/category-builder');
-    expect(router.resolve('/settings/categorization').route.path).toBe('/settings/categorization');
+    await router.push('/settings/category-builder');
+    expect(router.currentRoute.value.path).toBe('/category-builder');
+    expect(router.resolve('/settings/categorization').path).toBe('/settings/categorization');
   });
 
   test('includes the work report route', () => {
@@ -45,7 +46,7 @@ describe('activity route host param', () => {
     // list items are encoded twice so a ',' inside a hostname survives
     ['/activity/self,a%252Cb/day', 'self,a%2Cb'],
   ])('%s resolves to the activity view with host %s', (path, host) => {
-    const resolved = router.resolve(`${path}/view/`).route;
+    const resolved = router.resolve(`${path}/view/`);
     expect(resolved.name).toBe('activity-view');
     expect(resolved.params.host).toBe(host);
   });
@@ -60,7 +61,7 @@ describe('activity route exact interval segment', () => {
       `/activity/host/interval/${segment}/view/`,
       `/activity/host/interval/${encodeURIComponent(segment)}/view/`,
     ]) {
-      const resolved = router.resolve(path).route;
+      const resolved = router.resolve(path);
       expect(resolved.name).toBe('activity-view');
       expect(resolved.params.periodLength).toBe('interval');
       expect(resolved.params.date).toBe(segment);

@@ -4,9 +4,9 @@ div
     v-for="stale in staleWatchers"
     :key="stale.type"
     variant="warning"
-    show
+    :model-value="true"
     dismissible
-    @dismissed="dismiss(stale.type)"
+    @closed="dismiss(stale.type)"
   )
     | #[b Watcher stopped:]
     |  {{ stale.name }} last reported {{ stale.minutesAgo }} minute{{ stale.minutesAgo === 1 ? '' : 's' }} ago.
@@ -16,7 +16,7 @@ div
 
 <script lang="ts">
 import { mapStores } from 'pinia';
-import Vue from 'vue';
+import { defineComponent } from 'vue';
 import { useBucketsStore } from '~/stores/buckets';
 
 // Minutes after which a bucket is considered stale
@@ -28,7 +28,7 @@ interface StaleWatcher {
   minutesAgo: number;
 }
 
-export default Vue.extend({
+export default defineComponent({
   name: 'aw-watcher-liveness-banner',
   props: {
     host: {
@@ -125,7 +125,7 @@ export default Vue.extend({
     void this.refreshMetadata();
     this.refreshTimer = setInterval(() => void this.refreshMetadata(), 60000);
   },
-  beforeDestroy() {
+  beforeUnmount() {
     if (this.refreshTimer !== null) clearInterval(this.refreshTimer);
   },
   methods: {

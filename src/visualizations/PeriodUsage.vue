@@ -25,6 +25,7 @@ import periodusage from './periodusage';
 
 export default defineComponent({
   name: 'aw-periodusage',
+  emits: ['update'],
   props: {
     periodusage_arr: {
       type: Array as PropType<{ period: TimePeriod; events: IEvent[] }[]>,

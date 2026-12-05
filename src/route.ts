@@ -1,5 +1,4 @@
-import Vue from 'vue';
-import VueRouter from 'vue-router';
+import { createRouter, createWebHashHistory, type RouteLocationNormalized } from 'vue-router';
 
 const Home = () => import('./views/Home.vue');
 
@@ -26,9 +25,14 @@ const Dev = () => import('./views/Dev.vue');
 const Graph = () => import('./views/Graph.vue');
 const NotFound = () => import('./views/NotFound.vue');
 
-Vue.use(VueRouter);
+// vue-router 4 passes an absent optional param as '' rather than undefined, which would
+// override a prop's default. Drop those so the component sees its defaults, as it did on 3.
+function paramProps(route: RouteLocationNormalized) {
+  return Object.fromEntries(Object.entries(route.params).filter(([, value]) => value !== ''));
+}
 
-const router = new VueRouter({
+const router = createRouter({
+  history: createWebHashHistory(),
   routes: [
     {
       path: '/',
@@ -40,20 +44,20 @@ const router = new VueRouter({
     {
       path: '/activity/:host/:periodLength?/:date?',
       component: Activity,
-      props: true,
+      props: paramProps,
       children: [
         {
           path: 'view/:view_id?',
           meta: { subview: 'view' },
           name: 'activity-view',
           component: ActivityView,
-          props: true,
+          props: paramProps,
         },
         // Unspecified should redirect to summary view is the summary view
         // (needs to be last since otherwise it'll always match first)
         {
           path: '',
-          redirect: 'view/',
+          redirect: (to) => ({ name: 'activity-view', params: to.params, query: to.query }),
         },
       ],
     },
@@ -76,7 +80,7 @@ const router = new VueRouter({
     {
       path: '/settings/:group(general|appearance|categorization|privacy|developer|notifications)',
       component: Settings,
-      props: true,
+      props: paramProps,
     },
     { path: '/stopwatch', component: Stopwatch },
     { path: '/work-report', component: WorkReport },
@@ -85,11 +89,7 @@ const router = new VueRouter({
     { path: '/search', component: Search },
     { path: '/graph', component: Graph },
     { path: '/dev', component: Dev },
-    // NOTE: Will break with Vue 3: https://stackoverflow.com/questions/40193634/vue-router-redirect-on-page-not-found-404/64186073#64186073
-    {
-      path: '*',
-      component: NotFound,
-    },
+    { path: '/:pathMatch(.*)*', component: NotFound },
   ],
 });
 

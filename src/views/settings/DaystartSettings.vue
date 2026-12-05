@@ -4,7 +4,7 @@ div
     div
       h5.mt-1.mb-2.mb-sm-0 {{ $t('settings.daystart.startOfDay') }}
     div
-      b-input(type="time" size="sm" :value="startOfDay" @change="startOfDay = $event")
+      b-form-input(type="time" size="sm" v-model.lazy="startOfDay")
   small.text-muted
     | {{ $t('settings.daystart.startOfDayHelp') }}
 
@@ -12,7 +12,7 @@ div
     div
       h5.mt-1.mb-2.mb-sm-0 {{ $t('settings.daystart.startOfWeek') }}
     div
-      b-form-select(:text="startOfWeekLabel" size="sm" v-model="startOfWeek" variant="outline-dark" :options="weekOptions")
+      b-form-select(size="sm" v-model="startOfWeek" :options="weekOptions")
   small.text-muted
     | {{ $t('settings.daystart.startOfWeekHelp') }}
 </template>

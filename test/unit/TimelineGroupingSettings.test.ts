@@ -8,10 +8,11 @@ jest.mock('~/util/awclient', () => ({
   }),
 }));
 
-import { shallowMount } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { useSettingsStore } from '~/stores/settings';
 import TimelineDurationSettings from '~/views/settings/TimelineDurationSettings.vue';
+import { bootstrap } from '../helpers/vue';
 
 beforeEach(() => {
   setActivePinia(createPinia());
@@ -71,15 +72,7 @@ describe('timeline grouping preference', () => {
     const store = useSettingsStore();
     store.$patch({ _loaded: true });
     const update = jest.spyOn(store, 'update').mockResolvedValue();
-    const wrapper = shallowMount(TimelineDurationSettings, {
-      stubs: {
-        'b-select': { template: '<select><slot /></select>' },
-        'b-form-input': {
-          props: ['value'],
-          template: '<input :value="value" @change="$emit(\'change\', $event.target.value)" />',
-        },
-      },
-    });
+    const wrapper = mount(TimelineDurationSettings, { global: { plugins: [bootstrap] } });
     const input = wrapper.find('#timeline-group-granularity');
     expect(input.attributes()).toMatchObject({ type: 'number', min: '0', step: '1' });
     expect(wrapper.find('label').text()).toContain('seconds');
@@ -93,6 +86,6 @@ describe('timeline grouping preference', () => {
     await input.setValue('-1');
     await input.trigger('change');
     expect(update).not.toHaveBeenCalled();
-    wrapper.destroy();
+    wrapper.unmount();
   });
 });

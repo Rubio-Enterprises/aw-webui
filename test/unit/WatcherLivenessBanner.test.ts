@@ -1,8 +1,9 @@
 import { createTestingPinia } from '@pinia/testing';
 import { shallowMount } from '@vue/test-utils';
-import Vue, { type VueConstructor } from 'vue';
+import { nextTick } from 'vue';
 import WatcherLivenessBanner from '~/components/WatcherLivenessBanner.vue';
 import { useBucketsStore } from '~/stores/buckets';
+import { withVm } from '../helpers/vue';
 
 const NOW = Date.parse('2026-10-08T12:00:00Z');
 const bucket = (id: string, type: string, age: number, hostname = 'desktop') => ({
@@ -15,10 +16,10 @@ const bucket = (id: string, type: string, age: number, hostname = 'desktop') => 
 const flush = async () => {
   await Promise.resolve();
   await Promise.resolve();
-  await Vue.nextTick();
+  await nextTick();
 };
 
-type BannerVm = Vue & {
+type BannerVm = {
   staleWatchers: { type: string; name: string; minutesAgo: number }[];
   metadataFresh: boolean;
   dismiss(type: string): void;
@@ -37,14 +38,16 @@ describe('watcher liveness banner', () => {
     store.buckets = [bucket('window-synced', 'currentwindow', 0), bucket('afk', 'afkstatus', 0)];
   });
   afterEach(() => {
-    if (wrapper) wrapper.destroy();
+    if (wrapper) wrapper.unmount();
     jest.useRealTimers();
   });
   const mount = (host = 'desktop') =>
-    shallowMount(WatcherLivenessBanner as VueConstructor<BannerVm>, {
-      propsData: { host },
-      stubs: ['b-alert'],
-    });
+    withVm<BannerVm>(
+      shallowMount(WatcherLivenessBanner, {
+        props: { host },
+        global: { stubs: ['b-alert'] },
+      }),
+    );
 
   test('does not overlap slow requests and hides warnings after a failed refresh', async () => {
     let resolve: () => void;
@@ -92,7 +95,7 @@ describe('watcher liveness banner', () => {
     jest.advanceTimersByTime(60000);
     await flush();
     expect(wrapper.vm.staleWatchers).toEqual([]);
-    wrapper.destroy();
+    wrapper.unmount();
     const calls = loadBuckets.mock.calls.length;
     jest.advanceTimersByTime(60000);
     await flush();
@@ -114,9 +117,9 @@ describe('watcher liveness banner', () => {
     await flush();
     expect(wrapper.vm.staleWatchers).toHaveLength(1);
     wrapper.vm.dismiss('afk');
-    await Vue.nextTick();
+    await nextTick();
     expect(wrapper.vm.staleWatchers).toEqual([]);
-    wrapper.destroy();
+    wrapper.unmount();
     wrapper = mount();
     await flush();
     expect(wrapper.vm.staleWatchers).toEqual([]);
@@ -150,7 +153,7 @@ describe('watcher liveness banner', () => {
       bucket('other-afk', 'afkstatus', 10, 'other'),
     ];
     wrapper.setProps({ host: 'other' });
-    await Vue.nextTick();
+    await nextTick();
     expect(store.loadBuckets).toHaveBeenCalledTimes(1);
     expect(wrapper.vm.metadataFresh).toBe(false);
     expect(wrapper.vm.staleWatchers).toEqual([]);

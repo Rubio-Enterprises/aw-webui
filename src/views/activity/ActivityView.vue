@@ -1,38 +1,40 @@
 <template lang="pug">
 div(v-if="viewMissing")
-  b-alert.mt-3(show variant="warning")
+  b-alert.mt-3(:model-value="true" variant="warning")
     | {{ $t('ui.activity.missingView', { view: view_id }) }}
     |
     router-link(:to="{ name: 'activity-view', params: {...$route.params, view_id: 'default'} }")
       | {{ $t('ui.activity.goDefault') }}
     | .
 div(v-else-if="view")
-  draggable.row(v-model="elements" handle=".handle")
+  //- Key on the view id as well as the element, so that switching views
+    rebuilds the visualizations instead of reusing the instance from the
+    previous view (which kept its stale local state).
+  draggable.row(v-model="elements" handle=".handle" :item-key="elementKey")
     // TODO: Handle large/variable sized visualizations better
-    //- Key on the view id as well as the position, so that switching views
-      rebuilds the visualizations instead of reusing the instance that sat at
-      the same index in the previous view (which kept its stale local state).
-    div.col-md-6.col-lg-4.p-3(v-for="el, index in elements", :key="view.id + '-' + index", :class="{'col-md-12': isVisLarge(el), 'col-lg-12': isVisLarge(el)}")
-      aw-selectable-vis(:id="index" :type="el.type" :props="el.props" :view-id="view.id" @onTypeChange="onTypeChange" @onRemove="onRemove" :editable="editing")
+    template(#item="{ element: el, index }")
+      div.col-md-6.col-lg-4.p-3(:class="{'col-md-12': isVisLarge(el), 'col-lg-12': isVisLarge(el)}")
+        aw-selectable-vis(:id="index" :type="el.type" :props="el.props" :view-id="view.id" @onTypeChange="onTypeChange" @onRemove="onRemove" :editable="editing")
 
-    div.col-md-6.col-lg-4.p-3(v-if="editing")
-      b-button(@click="addVisualization" variant="outline-dark" block size="lg")
-        icon(name="plus")
-        span {{ $t('activityView.addVisualization') }}
+    template(#footer)
+      div.col-md-6.col-lg-4.p-3(v-if="editing")
+        b-button.w-100(@click="addVisualization" variant="outline-dark" size="lg")
+          icon(name="plus")
+          span {{ $t('activityView.addVisualization') }}
 
   div(v-if="editing").mt-2
     div.d-flex.flex-row-reverse
       b-button(variant="outline-dark" @click="discard(); editing = !editing;")
         icon(name="times")
         span {{ $t('activityView.cancel') }}
-      b-button.mr-2(variant="success" @click="save(); editing = !editing;")
+      b-button.me-2(variant="success" @click="save(); editing = !editing;")
         icon(name="save")
         span {{ $t('activityView.save') }}
     div.mt-2.d-flex.flex-row-reverse
       b-button(variant="warning" size="sm" @click="restoreDefaults();")
         icon(name="undo")
         span {{ $t('activityView.restoreDefaults') }}
-      b-button.mr-2(variant="danger" size="sm" v-b-modal="'remove-view-modal-' + view.id")
+      b-button.me-2(variant="danger" size="sm" v-b-modal="'remove-view-modal-' + view.id")
         icon(name="trash")
         span {{ $t('activityView.remove') }}
   div(v-else).d-flex.flex-row-reverse.mt-2
@@ -75,10 +77,6 @@ div(v-else-if="view")
 
 <script lang="ts">
 import { defineComponent } from 'vue';
-import 'vue-awesome/icons/save';
-import 'vue-awesome/icons/times';
-import 'vue-awesome/icons/trash';
-import 'vue-awesome/icons/undo';
 
 import draggable from 'vuedraggable';
 
@@ -89,6 +87,19 @@ import { type IElement, useViewsStore, type View } from '~/stores/views';
 function requireView(view: View | undefined): View {
   if (!view) throw new Error('No view is selected');
   return view;
+}
+
+// vuedraggable keys its items by a function of the element. Elements have no id of their own,
+// so each element object gets a number the first time it is rendered.
+const elementIds = new WeakMap<IElement, number>();
+let nextElementId = 0;
+function elementId(el: IElement): number {
+  let id = elementIds.get(el);
+  if (id === undefined) {
+    id = nextElementId++;
+    elementIds.set(el, id);
+  }
+  return id;
 }
 
 export default defineComponent({
@@ -110,7 +121,7 @@ export default defineComponent({
   },
   computed: {
     views: function () {
-      return useViewsStore().viewsForHost(this.$route.params.host || '');
+      return useViewsStore().viewsForHost(String(this.$route.params.host || ''));
     },
     view: function (): View | undefined {
       if (this.view_id === 'default') {
@@ -195,6 +206,9 @@ export default defineComponent({
     },
     async onRemove(id: number) {
       await useViewsStore().removeVisualization({ view_id: requireView(this.view).id, el_id: id });
+    },
+    elementKey(el: IElement): string {
+      return `${requireView(this.view).id}-${elementId(el)}`;
     },
     isVisLarge(el: IElement) {
       return el.type === 'sunburst_clock' || el.type === 'vis_timeline';

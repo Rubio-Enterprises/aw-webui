@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
-import Vue from 'vue';
+
 import VisTimelineComponent from '~/visualizations/VisTimeline.vue';
-import { optionsApi } from '../helpers/vue';
+import { $t, optionsApi } from '../helpers/vue';
 
 const VisTimeline = optionsApi(VisTimelineComponent);
 jest.mock('vis-timeline/esnext', () => ({ Timeline: jest.fn() }));
@@ -14,7 +14,7 @@ function makeVm(seconds = 6, duration = 2) {
     ...VisTimeline.data(),
     ...VisTimeline.methods,
     groupGranularity: seconds,
-    $t: Vue.prototype.$t,
+    $t: $t,
     $aw: { getEvent: jest.fn().mockResolvedValue({ id: 1 }) },
     $nextTick: jest.fn(),
   };

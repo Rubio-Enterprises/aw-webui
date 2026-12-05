@@ -1,5 +1,5 @@
 import path from 'node:path';
-import vue from '@vitejs/plugin-vue2';
+import vue from '@vitejs/plugin-vue';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -76,6 +76,15 @@ export default defineConfig(({ mode }) => {
       //headers: {
       //  'Content-Security-Policy': PRODUCTION ? "default-src 'self'" : "default-src 'self' *:5666",
       //},
+    },
+    css: {
+      preprocessorOptions: {
+        // Bootstrap 5.3's Sass still uses @import and the global color functions
+        scss: {
+          quietDeps: true,
+          silenceDeprecations: ['import', 'global-builtin', 'color-functions'],
+        },
+      },
     },
     publicDir: './static',
     resolve: {

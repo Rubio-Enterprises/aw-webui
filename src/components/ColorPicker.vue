@@ -1,19 +1,20 @@
 <template lang="pug">
 div
-  b-input-group(ref="colorpicker")
-    b-form-input(
-      v-model="colorValue"
-      @focus="showPicker()"
-      placeholder="#FF00FF"
-    )
-    b-input-group-append
+  //- Clicks outside this wrapper (the picker included) close the picker
+  div(ref="colorpicker")
+    b-input-group
+      b-form-input(
+        v-model="colorValue"
+        @focus="showPicker()"
+        placeholder="#FF00FF"
+      )
       b-button.px-2(variant="outline-secondary" style="border-color: #AAA; border-left: 0; border-right: 0" @click="togglePicker()")
         div.current-color(:style="'background-color: ' + colorValue")
-      b-btn.px-1(variant="outline-secondary", style="border-color: #AAA", @click="randomColor()" :title="$t('ui.colorPicker.randomize')")
+      b-button.px-1(variant="outline-secondary", style="border-color: #AAA", @click="randomColor()" :title="$t('ui.colorPicker.randomize')")
         icon(name="sync" scale="1")
 
   div(style="position: relative")
-    picker(:value="colorValue" @input="updateFromPicker" v-if="displayPicker")
+    picker(:model-value="colorValue" @update:model-value="updateFromPicker" v-if="displayPicker")
 </template>
 
 <style>
@@ -34,16 +35,16 @@ div
 <script lang="ts">
 import { defineComponent } from 'vue';
 // Based on https://codepen.io/Brownsugar/pen/NaGPKy
-import 'vue-awesome/icons/sync';
 
-import { CompactPicker, tinycolor } from 'vue-color/vue2';
-import 'vue-color/vue2/style.css';
+import { CompactPicker, tinycolor } from 'vue-color';
+import 'vue-color/style.css';
 
 export default defineComponent({
   components: {
     picker: CompactPicker,
   },
-  props: { value: { type: String, default: '#000000' } },
+  props: { modelValue: { type: String, default: '#000000' } },
+  emits: ['update:modelValue'],
   data() {
     return {
       colorValue: '',
@@ -51,14 +52,19 @@ export default defineComponent({
     };
   },
   watch: {
+    // The parent may set the colour after mounting (BootstrapVueNext mounts modal content
+    // before the modal's show handler fills in the form)
+    modelValue(val: string) {
+      if (val && val !== this.colorValue) this.setColor(val);
+    },
     colorValue(val: string) {
       if (val) {
-        this.$emit('input', val);
+        this.$emit('update:modelValue', val);
       }
     },
   },
   mounted() {
-    this.setColor(this.value);
+    this.setColor(this.modelValue);
   },
   methods: {
     setColor(color: string) {
@@ -76,7 +82,7 @@ export default defineComponent({
       this.displayPicker ? this.hidePicker() : this.showPicker();
     },
     // Store picked colours as vue-color 2 did: uppercase hex, or rgba() when translucent.
-    updateFromPicker(color: string) {
+    updateFromPicker(color: tinycolor.ColorInput) {
       const picked = tinycolor(color);
       this.colorValue =
         picked.getAlpha() === 1 ? picked.toHexString().toUpperCase() : picked.toRgbString();

@@ -1,4 +1,5 @@
 import { shallowMount } from '@vue/test-utils';
+import { h } from 'vue';
 import ActivityViewComponent from '~/views/activity/ActivityView.vue';
 import { optionsApi } from '../helpers/vue';
 
@@ -54,20 +55,36 @@ describe('ActivityView view switching', () => {
     created() {
       created.push(`${this.viewId}:${this.id}:${this.type}`);
     },
-    render: (h) => h('div'),
+    render: () => h('div'),
+  };
+
+  // vuedraggable 4 renders each element through its #item slot, keyed by item-key
+  const draggableStub = {
+    props: ['modelValue', 'itemKey'],
+    render() {
+      const key = this.itemKey as (el: unknown) => string | number;
+      return h('div', [
+        ...(this.modelValue as unknown[]).map((element, index) =>
+          h('div', { key: key(element) }, this.$slots.item?.({ element, index })),
+        ),
+        this.$slots.footer?.(),
+      ]);
+    },
   };
 
   function mountView() {
     return shallowMount(ActivityViewComponent, {
-      propsData: { view_id: 'default' },
-      mocks: { $route: { params: {}, path: '/activity/view/default' }, $t: (key) => key },
-      stubs: {
-        draggable: { template: '<div><slot /></div>' },
-        'aw-selectable-vis': visStub,
-        // Globally registered in main.js, so not resolvable from a bare mount
-        'b-button': passthroughStub,
-        'b-modal': passthroughStub,
-        icon: passthroughStub,
+      props: { view_id: 'default' },
+      global: {
+        mocks: { $route: { params: {}, path: '/activity/view/default' }, $t: (key) => key },
+        stubs: {
+          draggable: draggableStub,
+          'aw-selectable-vis': visStub,
+          // Globally registered in main.js, so not resolvable from a bare mount
+          'b-button': passthroughStub,
+          'b-modal': passthroughStub,
+          icon: passthroughStub,
+        },
       },
     });
   }
@@ -85,7 +102,7 @@ describe('ActivityView view switching', () => {
     // Without the view id in the key this stays at one entry: Vue patches the
     // props of the instance already sitting at index 0 rather than rebuilding.
     expect(created).toEqual(['default:0:top_apps', 'second:0:top_bucket_data']);
-    wrapper.destroy();
+    wrapper.unmount();
   });
 
   test('does not rebuild visualizations while staying on the same view', async () => {
@@ -93,6 +110,6 @@ describe('ActivityView view switching', () => {
     await wrapper.setProps({ view_id: 'default' });
 
     expect(created).toEqual(['default:0:top_apps']);
-    wrapper.destroy();
+    wrapper.unmount();
   });
 });

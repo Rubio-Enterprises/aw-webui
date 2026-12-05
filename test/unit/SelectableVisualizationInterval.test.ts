@@ -19,10 +19,10 @@ describe('day-only clock mounting', () => {
       buckets: { loaded: true, afk: ['afk'], window: ['window'] },
     });
     const wrapper = shallowMount(SelectableVisualization, {
-      propsData: { type: 'sunburst_clock', editable: false },
-      stubs: ['aw-sunburst-clock', 'b-alert', 'icon'],
+      props: { type: 'sunburst_clock', editable: false },
+      global: { stubs: ['aw-sunburst-clock', 'b-alert', 'icon'] },
     });
     expect(wrapper.find('aw-sunburst-clock-stub').exists()).toBe(expected);
-    wrapper.destroy();
+    wrapper.unmount();
   });
 });

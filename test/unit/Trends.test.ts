@@ -1,19 +1,18 @@
 import { createTestingPinia } from '@pinia/testing';
-import { createLocalVue, shallowMount } from '@vue/test-utils';
+import { shallowMount, type VueWrapper } from '@vue/test-utils';
 import moment from 'moment';
-import Vue, { type VueConstructor } from 'vue';
+import { type ComponentPublicInstance, nextTick, reactive } from 'vue';
 import { useBucketsStore } from '~/stores/buckets';
 import { getClient as getClientImpl } from '~/util/awclient';
 import TrendsComponent from '~/views/Trends.vue';
-import { optionsApi } from '../helpers/vue';
+import { optionsApi, withVm } from '../helpers/vue';
 
 jest.mock('~/util/awclient', () => ({ getClient: jest.fn() }));
 
 const Trends = optionsApi(TrendsComponent);
 const getClient = getClientImpl as jest.Mock;
 
-const localVue = createLocalVue();
-localVue.filter('friendlyduration', (value) => String(value));
+const mocks = { friendlyduration: (value: number) => String(value) };
 
 const STUBS = [
   'b-button-group',
@@ -31,7 +30,7 @@ const STUBS = [
 
 const flush = async () => {
   for (let i = 0; i < 10; i++) await Promise.resolve();
-  await Vue.nextTick();
+  await nextTick();
 };
 
 const deferred = () => {
@@ -199,7 +198,7 @@ describe('Trends view', () => {
   });
 });
 
-type TrendsVm = Vue & {
+type TrendsVm = ComponentPublicInstance & {
   byPeriod: Record<string, TrendRows> | null;
   currentTotals: Record<string, number>;
   previousTotals: Record<string, number>;
@@ -210,10 +209,8 @@ type TrendsVm = Vue & {
   setPeriod(days: number): void;
 };
 
-const TrendsForMount = TrendsComponent as VueConstructor<TrendsVm>;
-
 describe('Trends refresh ownership', () => {
-  let wrapper: ReturnType<typeof shallowMount<TrendsVm>> | null;
+  let wrapper: VueWrapper<ComponentPublicInstance & TrendsVm> | null;
   let route: { params: { host: string } };
   let calls: {
     periods: string[];
@@ -315,21 +312,21 @@ describe('Trends refresh ownership', () => {
         return call.deferred.promise;
       }),
     });
-    route = Vue.observable({ params: { host: 'a' } });
+    route = reactive({ params: { host: 'a' } });
   });
 
   afterEach(() => {
-    if (wrapper) wrapper.destroy();
+    if (wrapper) wrapper.unmount();
     wrapper = null;
     jest.clearAllMocks();
   });
 
   const mount = async () => {
-    wrapper = shallowMount(TrendsForMount, {
-      localVue,
-      mocks: { $route: route },
-      stubs: STUBS,
-    });
+    wrapper = withVm<TrendsVm>(
+      shallowMount(TrendsComponent, {
+        global: { mocks: { ...mocks, $route: route }, stubs: STUBS },
+      }),
+    );
     await flush();
     return wrapper;
   };

@@ -1,4 +1,4 @@
-// Label fitting for the category sunburst (vue-d3-sunburst).
+// Label fitting for the category sunburst (visualizations/Sunburst.vue).
 //
 // The library clips each ring's labels to the ring plus `maxLabelText` px and,
 // for labels on the left half, shifts an over-long label by its measured
@@ -9,7 +9,7 @@
 
 const ELLIPSIS = '…';
 
-// Mirrors `svg .slice-N text.node-info { font-size }` in vue-d3-sunburst.css.
+// Mirrors `svg .slice-N text.node-info { font-size }` in visualizations/Sunburst.vue.
 export function sunburstLabelFontPx(relativeDepth: number): number {
   return { 1: 11, 2: 10, 3: 9 }[relativeDepth] ?? 8;
 }

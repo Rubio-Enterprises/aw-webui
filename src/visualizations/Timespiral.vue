@@ -124,15 +124,8 @@ export default defineComponent({
       }
     }
   },
-  beforeDestroy() {
+  beforeUnmount() {
     this.resizeObserver?.disconnect();
-  },
-  updated() {
-    this.renderChart();
-  },
-  beforeUpdate() {
-    const svg = d3.select('svg');
-    svg.selectAll('*').remove();
   },
   methods: {
     // Scaling the 600px drawing down also shrinks its text, so enlarge the labels
@@ -147,6 +140,13 @@ export default defineComponent({
       g.setAttribute('font-size', `${textScale}em`);
     },
     renderChart() {
+      // Each render redraws from scratch. The events watcher is the only trigger: Vue 3 also
+      // runs updated() on a prop change, which drew the spiral twice, and the old
+      // beforeUpdate cleared the page's first <svg> (a navbar icon) rather than this one.
+      d3.select(this.$el as HTMLElement)
+        .select('svg#timespiral')
+        .selectAll('*')
+        .remove();
       if (this.events.length === 0) return;
 
       // Gets a deepcopy of events

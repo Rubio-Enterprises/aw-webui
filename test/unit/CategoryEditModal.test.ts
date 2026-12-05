@@ -1,10 +1,9 @@
-import { createLocalVue, mount } from '@vue/test-utils';
-import BootstrapVue, { BModal } from 'bootstrap-vue';
-import { createPinia, PiniaVuePlugin, setActivePinia } from 'pinia';
-import type Vue from 'vue';
+import { mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { nextTick } from 'vue';
 import CategoryEditModalComponent from '~/components/CategoryEditModal.vue';
 import { useCategoryStore } from '~/stores/categories';
-import { optionsApi } from '../helpers/vue';
+import { bootstrap, optionsApi } from '../helpers/vue';
 
 const CategoryEditModal = optionsApi(CategoryEditModalComponent);
 
@@ -260,9 +259,6 @@ describe('CategoryEditModal score round trip', () => {
 
 describe('CategoryEditModal mounted score round trip', () => {
   test('keeps numeric zero after showing, saving, and reopening the modal', async () => {
-    const localVue = createLocalVue();
-    localVue.use(BootstrapVue);
-    localVue.use(PiniaVuePlugin);
     const pinia = createPinia();
     setActivePinia(pinia);
     const store = useCategoryStore();
@@ -273,17 +269,15 @@ describe('CategoryEditModal mounted score round trip', () => {
     const categoryId = store.get_category(['Parent', 'Child']).id;
     const openModal = async () => {
       const wrapper = mount(CategoryEditModalComponent, {
-        localVue,
-        pinia,
-        propsData: { categoryId },
-        mocks: { $t: (key) => key },
-        stubs: {
-          'color-picker': true,
-          icon: true,
-          'b-modal': { extends: BModal, props: { static: { default: true } } },
+        props: { categoryId },
+        global: {
+          plugins: [bootstrap, pinia],
+          mocks: { $t: (key) => key },
+          // The modal renders in place, where the wrapper can find its fields
+          stubs: { 'color-picker': true, icon: true, teleport: true },
         },
       });
-      await localVue.nextTick();
+      await nextTick();
       await new Promise((resolve) => setTimeout(resolve, 0));
       return wrapper;
     };
@@ -292,19 +286,19 @@ describe('CategoryEditModal mounted score round trip', () => {
     try {
       const scoreCheckbox = wrapper
         .findAllComponents({ name: 'BFormCheckbox' })
-        .wrappers.find((checkbox) => checkbox.text().includes('ui.categoryEditor.inheritScore'));
+        .find((checkbox) => checkbox.text().includes('ui.categoryEditor.inheritScore'));
       expect((scoreCheckbox.find('input').element as HTMLInputElement).checked).toBe(false);
       const scoreInput = wrapper
         .findAllComponents({ name: 'BInputGroup' })
-        .wrappers.find((group) => group.text().includes('ui.categoryEditor.score'))
+        .find((group) => group.text().includes('ui.categoryEditor.score'))
         .find('input');
       expect((scoreInput.element as HTMLInputElement).value).toBe('0');
-      (wrapper.vm.$refs.edit as Vue).$emit('ok', { preventDefault: jest.fn() });
-      await localVue.nextTick();
+      await wrapper.find('.modal-footer .btn-primary').trigger('click');
+      await nextTick();
       expect(store.get_category(['Parent', 'Child']).data.score).toBe(0);
       expect(store.get_category_score(['Parent', 'Child'])).toBe(0);
 
-      wrapper.destroy();
+      wrapper.unmount();
       wrapper = await openModal();
       const { editing } = wrapper.vm as unknown as {
         editing: { inherit_score: boolean; score: number | null };
@@ -312,7 +306,7 @@ describe('CategoryEditModal mounted score round trip', () => {
       expect(editing.inherit_score).toBe(false);
       expect(editing.score).toBe(0);
     } finally {
-      wrapper.destroy();
+      wrapper.unmount();
     }
   });
 });

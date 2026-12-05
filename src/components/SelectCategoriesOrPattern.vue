@@ -10,9 +10,8 @@ div
   // select which categories, by having a form select and a "plus" button to include them
   b-input-group
     aw-select-categories(v-if="mode == 'categories'", v-model="filterCategoriesData")
-    b-input(v-if="mode == 'custom'" v-model="pattern" v-on:keyup.enter="generate()" :placeholder="$t('ui.search.regexPlaceholder')")
-    b-input-group-append
-      slot(name="input-group-append")
+    b-form-input(v-if="mode == 'custom'" v-model="pattern" v-on:keyup.enter="generate()" :placeholder="$t('ui.search.regexPlaceholder')")
+    slot(name="input-group-append")
 </template>
 
 <script lang="ts">
@@ -26,11 +25,17 @@ const SEP = ' > ';
 export default defineComponent({
   name: 'SelectCategoriesOrPattern',
   props: {
+    // v-model: the selected categories, emitted with their rules
+    modelValue: {
+      type: Array as PropType<QueryCategory[]>,
+      default: () => [],
+    },
     filterCategories: {
       type: Array as PropType<string[][]>,
       default: () => [],
     },
   },
+  emits: ['update:modelValue'],
   data() {
     return {
       mode: 'categories',
@@ -69,11 +74,11 @@ export default defineComponent({
       this.filterCategoriesData = [...this.filterCategoriesData, ...this.filterCategories];
     },
     filterCategoriesData() {
-      this.$emit('input', this.categoriesWithRules);
+      this.$emit('update:modelValue', this.categoriesWithRules);
       console.log(this.categoriesWithRules);
     },
     pattern() {
-      this.$emit('input', this.categoriesWithRules);
+      this.$emit('update:modelValue', this.categoriesWithRules);
       console.log(this.categoriesWithRules);
     },
   },

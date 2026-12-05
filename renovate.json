@@ -7,21 +7,11 @@
   },
   "packageRules": [
     {
-      "description": "Hold the majors that wait for the Vue 3 migration (https://github.com/Rubio-Enterprises/aw-webui/issues/29); remove this rule there. vue-router 4+, vue-i18n 9+, pinia 3+, @pinia/testing 1+ and @vue/test-utils 2 need Vue 3. bootstrap-vue 2 is built on bootstrap 4, whose jquery peer stops at 3. luxon 2+ and weekstart 2 are outside vue-datetime's peer ranges. vite 8 is outside @vitejs/plugin-vue2's (vite <=7). FullCalendar 7 has no Vue 2 adapter: @fullcalendar/vue 6 peers @fullcalendar/core ~6.1. Babel 8 and Jest 30 wait too, because @vue/vue2-jest peers @babel/core 7 and jest 29. vue itself is not listed: its major is the security PR #26, which stays open.",
+      "description": "Hold Babel 8 and Jest 30: @vue/vue3-jest 29.2.6, the newest release and the transform jest.config.cjs uses for .vue files, peers @babel/core 7.x, babel-jest 29.x and jest 29.x (https://github.com/vuejs/vue-jest/blob/v29.2.6/packages/vue3-jest/package.json). Remove this rule when vue3-jest accepts the next majors, or when the tests move off it.",
       "matchUpdateTypes": ["major"],
       "matchPackageNames": [
-        "vue-router",
-        "vue-i18n",
-        "pinia",
-        "@pinia/testing",
-        "@vue/test-utils",
-        "bootstrap",
-        "jquery",
-        "luxon",
-        "weekstart",
-        "vite",
-        "/^@fullcalendar\\//",
         "/^@babel\\//",
+        "babel-jest",
         "jest",
         "@types/jest",
         "/^jest-environment-/"
@@ -46,12 +36,6 @@
       "matchDatasources": ["npm"],
       "matchPackageNames": ["component-emitter"],
       "allowedVersions": "<2.0.0"
-    },
-    {
-      "description": "Hold vue-awesome below 4: the Vue 3 migration (https://github.com/Rubio-Enterprises/aw-webui/issues/29) replaces the library, and 4 swaps components/Icon.vue for an Icon.js that injects its .fa-icon CSS only for server-side rendering, for nothing more than newer FontAwesome 5 icons. Remove this rule in the migration.",
-      "matchDatasources": ["npm"],
-      "matchPackageNames": ["vue-awesome"],
-      "allowedVersions": "<4.0.0"
     }
   ]
 }

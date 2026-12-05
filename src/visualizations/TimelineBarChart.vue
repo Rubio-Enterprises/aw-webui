@@ -59,7 +59,7 @@ export default defineComponent({
       type: Array as PropType<BarDataset[]>,
       default: () => [
         {
-          label: i18n.t('ui.timeline.totalTime'),
+          label: i18n.global.t('ui.timeline.totalTime'),
           backgroundColor: '#6699ff',
           data: Array.from({ length: 40 }, () => Math.floor(Math.random() * 40)),
         },
@@ -103,7 +103,10 @@ export default defineComponent({
       }
       if (resolution.startsWith('day') && count > MAX_DAILY_BUCKETS) {
         // Long custom ranges are bucketed by calendar month (see timeperiodsForBarchart)
-        const fmt = new Intl.DateTimeFormat(i18n.locale, { month: 'short', year: 'numeric' });
+        const fmt = new Intl.DateTimeFormat(i18n.global.locale.value, {
+          month: 'short',
+          year: 'numeric',
+        });
         return timeperiodsCalendarMonthsOfPeriod({
           start: start ?? '',
           length: [count, resolution],
@@ -114,7 +117,7 @@ export default defineComponent({
           const date = startDate();
           date.setHours(12, 0, 0, 0);
           date.setDate(date.getDate() + d);
-          return format_date_short(date, i18n.locale);
+          return format_date_short(date, i18n.global.locale.value);
         });
       }
       if (resolution === 'weeks') {
@@ -123,7 +126,7 @@ export default defineComponent({
           const date = startDate();
           date.setHours(12, 0, 0, 0);
           date.setDate(date.getDate() + 7 * w);
-          return format_date_short(date, i18n.locale);
+          return format_date_short(date, i18n.global.locale.value);
         });
       }
       if (resolution.startsWith('week')) {

@@ -1,43 +1,25 @@
 <template lang="pug">
-// We want to use another colorscheme than the default 'schemeAccent',
-// unfortunately it seems like the color-scheme prop is broken.
-// See this issue: https://github.com/David-Desmaisons/Vue.D3.sunburst/issues/11
-sunburst.sunburst-categories(:data="data", :colorScale="colorfunc", :getCategoryForColor="categoryForColor", :colorScheme="null" :showLabels="labelFor", ref="sunburst")
-  // Add behaviors
-  template(slot-scope="{ on, actions }")
-    highlightOnHover(v-bind="{ on, actions }")
-    zoomOnClick(v-bind="{ on, actions }")
-
+sunburst.sunburst-categories(:data="data", :colorScale="colorfunc", :getCategoryForColor="categoryForColor", :showLabels="labelFor", ref="sunburst")
   // Add information to be displayed on top of the graph
-  div(slot="top", slot-scope="{ nodes }")
-    //nodeInfoDisplayer(:current="nodes.mouseOver" :root="nodes.root" description="time spent" :show-all-number="false")
+  template(#top="{ nodes }")
     div.info
       div(v-if="nodes.mouseOver !== null && nodes.mouseOver")
         div.parent {{ nodes.mouseOver.data.parent ? nodes.mouseOver.data.parent.join(" > ") : " " }}
         div.name {{ nodes.mouseOver.data.name }}
-        div {{ nodes.mouseOver.value | friendlyduration }}
+        div {{ friendlyduration(nodes.mouseOver.value) }}
         div ({{ Math.round(100 * nodes.mouseOver.value / nodes.root.value) }}%)
-
-  // Add legend
-  //breadcrumbTrail(slot="legend" slot-scope="{ nodes, colorGetter, width }" :current="nodes.mouseOver" :root="nodes.root" :colorGetter="colorGetter" :from="nodes.clicked" :width="width" :item-width="100" :order="0")
 </template>
 
 <script lang="ts">
 import { defineComponent } from 'vue';
-import {
-  breadcrumbTrail,
-  highlightOnHover,
-  nodeInfoDisplayer,
-  sunburst,
-  zoomOnClick,
-} from 'vue-d3-sunburst';
-import 'vue-d3-sunburst/dist/vue-d3-sunburst.css';
 
 import { useCategoryStore } from '~/stores/categories';
 import { useSettingsStore } from '~/stores/settings';
 import { getColorFromCategory } from '~/util/color';
 import { fitLabel, measureText, sunburstLabelFontPx } from '~/util/sunburstLabels';
 import { isDarkThemeApplied } from '~/util/theme';
+import Sunburst from './Sunburst.vue';
+import type { SunburstDatum, SunburstLabelNode } from './sunburstChart';
 
 const example_data = {
   name: 'flare',
@@ -65,29 +47,16 @@ const example_data = {
 
 const SEP = '>';
 
-// What vue-d3-sunburst passes to the label callback for each arc
-interface SunburstArc {
-  data: { name: string };
-  children?: unknown[];
-  y0: number;
-  y1: number;
-  context: { relativeDepth: number };
-}
-
 // The parts of the sunburst component instance that labelFor reads
-interface SunburstChart {
-  scaleY?: (y: number) => number;
+interface SunburstRef {
+  scaleY(y: number): number | undefined;
   maxLabelText: number;
   $el: Element;
 }
 
 export default defineComponent({
   components: {
-    breadcrumbTrail,
-    highlightOnHover,
-    nodeInfoDisplayer,
-    sunburst,
-    zoomOnClick,
+    sunburst: Sunburst,
   },
   props: {
     data: {
@@ -96,22 +65,23 @@ export default defineComponent({
     },
   },
   methods: {
-    // Called by vue-d3-sunburst for each arc with the node and its zoom context.
+    // Called by the sunburst for each arc with the node and its zoom context.
     // Truncates the name to the radial space where it stays visible: the ring
     // itself when child arcs are drawn over the next ring, otherwise the ring
     // plus the library's maxLabelText overflow (minus its 5px text offset).
-    labelFor: function (node: SunburstArc): string | null {
+    labelFor: function (node: SunburstLabelNode): string | null {
       const name = node.data.name;
-      const chart = this.$refs.sunburst as SunburstChart | undefined;
-      if (!chart?.scaleY) return name;
-      const { scaleY, maxLabelText } = chart;
-      const overflow = node.children ? 0 : maxLabelText;
-      const maxWidth = scaleY(node.y1) - scaleY(node.y0) + overflow - 6;
+      const chart = this.$refs.sunburst as SunburstRef | undefined;
+      const inner = chart?.scaleY(node.y0);
+      const outer = chart?.scaleY(node.y1);
+      if (!chart || inner === undefined || outer === undefined) return name;
+      const overflow = node.children ? 0 : chart.maxLabelText;
+      const maxWidth = outer - inner + overflow - 6;
       const fontPx = sunburstLabelFontPx(node.context.relativeDepth);
       const fontFamily = getComputedStyle(chart.$el).fontFamily;
       return fitLabel(name, maxWidth, (s) => measureText(s, fontPx, fontFamily));
     },
-    categoryForColor: (d: { name: string; parent?: string[] }) => {
+    categoryForColor: (d: SunburstDatum) => {
       const category = d.parent ? d.parent.concat([d.name]) : [d.name];
       return category.join(SEP);
     },
