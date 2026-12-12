@@ -25,7 +25,7 @@
     "@fullcalendar/timegrid": "^6.1.22",
     "@fullcalendar/vue3": "^6.1.22",
     "@pinia/testing": "^0.1.7",
-    "@types/chrome": "0.3.9",
+    "@types/chrome": "0.3.10",
     "@types/d3": "^7.4.3",
     "@types/d3-hierarchy": "^3.1.7",
     "@types/jest": "^29.5.14",
