@@ -25,8 +25,7 @@ const Dev = () => import('./views/Dev.vue');
 const Graph = () => import('./views/Graph.vue');
 const NotFound = () => import('./views/NotFound.vue');
 
-// vue-router 4 passes an absent optional param as '' rather than undefined, which would
-// override a prop's default. Drop those so the component sees its defaults, as it did on 3.
+// Omit empty optional route params so they don't override component prop defaults.
 function paramProps(route: RouteLocationNormalized) {
   return Object.fromEntries(Object.entries(route.params).filter(([, value]) => value !== ''));
 }

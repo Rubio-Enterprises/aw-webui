@@ -451,28 +451,20 @@ describe('CategoryBuilder navigation guards', () => {
       return { $t: (key) => key, $modal: { msgBoxConfirm } };
     }
 
-    test('calls next() immediately when there are no unsaved changes', async () => {
+    test('allows navigation without a prompt when there are no unsaved changes', async () => {
       const vm = makeVm(false, undefined);
-      const next = jest.fn();
-      await component.beforeRouteLeave.call(vm, {}, {}, next);
-      expect(next).toHaveBeenCalledWith();
-      expect(next).toHaveBeenCalledTimes(1);
+      await expect(component.beforeRouteLeave.call(vm)).resolves.toBe(true);
+      expect(vm.$modal.msgBoxConfirm).not.toHaveBeenCalled();
     });
 
-    test('calls next() when user confirms leaving with unsaved changes', async () => {
-      const vm = makeVm(true, true);
-      const next = jest.fn();
-      await component.beforeRouteLeave.call(vm, {}, {}, next);
-      expect(vm.$modal.msgBoxConfirm).toHaveBeenCalled();
-      expect(next).toHaveBeenCalledWith();
-    });
-
-    test('calls next(false) when user cancels leaving with unsaved changes', async () => {
-      const vm = makeVm(true, false);
-      const next = jest.fn();
-      await component.beforeRouteLeave.call(vm, {}, {}, next);
-      expect(vm.$modal.msgBoxConfirm).toHaveBeenCalled();
-      expect(next).toHaveBeenCalledWith(false);
+    test.each([
+      [true, true],
+      [false, false],
+      [null, false],
+    ])('resolves confirmation %s to %s', async (confirmed, allowed) => {
+      const vm = makeVm(true, confirmed);
+      await expect(component.beforeRouteLeave.call(vm)).resolves.toBe(allowed);
+      expect(vm.$modal.msgBoxConfirm).toHaveBeenCalledTimes(1);
     });
   });
 

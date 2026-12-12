@@ -11,6 +11,7 @@ const esmPackages = [
   'color-convert',
   'color-name',
   'color-string',
+  'nostics',
   '@unicode/unicode-13\\.0\\.0',
 ];
 const transformIgnorePatterns = [`/node_modules/(?!(${esmPackages.join('|')})/)`];

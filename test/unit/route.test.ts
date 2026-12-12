@@ -38,6 +38,16 @@ describe('router', () => {
 });
 
 describe('activity route host param', () => {
+  test('redirects the host URL to the summary view without dropping the query', async () => {
+    await router.push('/activity/my%20host?source=bookmark');
+
+    expect(router.currentRoute.value).toMatchObject({
+      name: 'activity-view',
+      params: { host: 'my host' },
+      query: { source: 'bookmark' },
+    });
+  });
+
   test.each([
     ['/activity/erb-m2.localdomain/day/2026-09-26', 'erb-m2.localdomain'],
     ['/activity/@all/day/2026-09-26', '@all'],
