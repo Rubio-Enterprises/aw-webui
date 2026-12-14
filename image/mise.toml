@@ -1,4 +1,4 @@
 # Repository toolchain pins only, installed by Dockerfile
 # Check tools are supplied by base at /opt/standards
 [tools]
-node = "26.14.0"
+node = "26.15.0"
