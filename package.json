@@ -54,7 +54,7 @@
     "pinia": "^2.3.1",
     "propagating-hammerjs": "^3.0.0",
     "regenerator-runtime": "^0.14.1",
-    "sass": "^1.108.2",
+    "sass": "^1.109.0",
     "semver": "^7.8.6",
     "typeface-varela-round": "1.1.13",
     "vis-data": "^8.0.6",
@@ -121,16 +121,16 @@
     "@tootallnate/once": "^2.0.1",
     "d3-color": "^3.1.1",
     "editorconfig": {
-      "minimatch": "^11.0.11"
+      "minimatch": "^11.0.12"
     },
     "filelist": {
-      "minimatch": "^11.0.11"
+      "minimatch": "^11.0.12"
     },
     "js-beautify": {
-      "glob": "^14.0.8"
+      "glob": "^14.0.9"
     },
     "workbox-build@^7": {
-      "glob": "^14.0.8"
+      "glob": "^14.0.9"
     },
     "postcss": "^8.5.34",
     "serialize-javascript": "^7.1.5",
