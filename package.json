@@ -32,7 +32,7 @@
     "@types/lodash": "^4.17.28",
     "@types/node": "^26.6.12",
     "@unicode/unicode-13.0.0": "^2.1.1",
-    "@vitejs/plugin-vue": "^6.1.1",
+    "@vitejs/plugin-vue": "^6.1.2",
     "ajv": "^8.20.0",
     "ajv-keywords": "^5.1.0",
     "aw-client": "^0.3.7",
@@ -103,7 +103,7 @@
     "moment-range": "4.0.2",
     "pug": "3.0.4",
     "pug-plain-loader": "1.1.0",
-    "sass-loader": "17.1.1",
+    "sass-loader": "17.2.0",
     "shelljs": "0.10.0",
     "ts-jest": "29.4.15",
     "ts-loader": "9.6.2",
@@ -114,17 +114,17 @@
     "vue-loader": "17.4.2",
     "vue-router": "4.6.5",
     "vue-style-loader": "4.1.3",
-    "webpack": "5.113.0",
+    "webpack": "5.114.0",
     "webpack-hot-middleware": "2.26.1"
   },
   "overrides": {
     "@tootallnate/once": "^2.0.1",
     "d3-color": "^3.1.1",
     "editorconfig": {
-      "minimatch": "^11.0.13"
+      "minimatch": "^11.0.18"
     },
     "filelist": {
-      "minimatch": "^11.0.13"
+      "minimatch": "^11.0.18"
     },
     "js-beautify": {
       "glob": "^14.0.9"
