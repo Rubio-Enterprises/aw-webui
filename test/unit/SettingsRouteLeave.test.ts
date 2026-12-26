@@ -7,11 +7,10 @@ import {
   NavigationFailureType,
   RouterView,
 } from 'vue-router';
-import SettingsComponent from '~/views/settings/Settings.vue';
-import { optionsApi } from '../helpers/vue';
+import Settings from '~/views/settings/Settings.vue';
 
-const Settings = optionsApi(SettingsComponent) as unknown as {
-  beforeRouteLeave: (...args: unknown[]) => unknown;
+const { beforeRouteLeave } = Settings as unknown as {
+  beforeRouteLeave: () => Promise<boolean>;
 };
 
 const mockCategoryStore = { classes_unsaved_changes: true };
@@ -39,17 +38,17 @@ describe('Settings route leave confirmation', () => {
           path: '/settings',
           component: defineComponent({
             render: () => h('div'),
-            beforeRouteLeave: Settings.beforeRouteLeave,
+            beforeRouteLeave,
           }),
         },
         { path: '/next', component: { render: () => h('div') } },
       ],
     });
+    await router.push('/settings');
     const wrapper = mount(RouterView, {
       global: { plugins: [router], mocks: { $modal: { msgBoxConfirm }, $t: (key: string) => key } },
     });
     try {
-      await router.push('/settings');
       await nextTick();
       const navigation = router.push('/next');
       await nextTick();

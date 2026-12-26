@@ -148,26 +148,21 @@ type BucketParams =
 export default defineComponent({
   name: 'CategoryBuilder',
   components: { CategoryEditModal },
-  async beforeRouteLeave(_to, _from, next) {
-    const categoryStore = useCategoryStore();
-    if (categoryStore.classes_unsaved_changes) {
-      const confirmed = await this.$modal.msgBoxConfirm(
-        this.$t('settings.unsavedCategoriesLeave') as string,
-        {
-          title: this.$t('settings.unsavedCategoriesLeaveTitle') as string,
-          okTitle: this.$t('settings.unsavedCategoriesLeaveOk') as string,
-          cancelTitle: this.$t('settings.unsavedCategoriesLeaveCancel') as string,
-          centered: true,
-        },
-      );
-      if (confirmed) {
-        next();
-      } else {
-        next(false);
-      }
-    } else {
-      next();
+  async beforeRouteLeave() {
+    if (!useCategoryStore().classes_unsaved_changes) {
+      return true;
     }
+
+    const confirmed = await this.$modal.msgBoxConfirm(
+      this.$t('settings.unsavedCategoriesLeave') as string,
+      {
+        title: this.$t('settings.unsavedCategoriesLeaveTitle') as string,
+        okTitle: this.$t('settings.unsavedCategoriesLeaveOk') as string,
+        cancelTitle: this.$t('settings.unsavedCategoriesLeaveCancel') as string,
+        centered: true,
+      },
+    );
+    return confirmed === true;
   },
   props: {
     // When embedded inside CategorizationSettings, drop the standalone
